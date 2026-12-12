@@ -425,4 +425,5 @@ python -m unittest tests\test_valuation_system.py
 - **Rule-Based Health & Decision Heuristics**: The `0–100` health score and **Maintain–Repair–Sell** recommendations are transparent heuristic aids using configurable thresholds, not certified mechanical inspections or financial advice.
 - **Manual Odometer Trip Scope & Single-User Local Deployment**: Trip Management requires manual odometer and time entry (no GPS route recording), and the application ships without user authentication/multi-tenant access control (intended for local academic/demonstration use via Flask development server).
 #   z e r o t o o n e  
+ #   C A R - O S - I n t e l l i g e n t - V e h i c l e - D i a g n o s t i c s - a n d - O w n e r s h i p - A n a l y t i c s  
  
