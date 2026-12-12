@@ -1,0 +1,4 @@
+{
+  "framework": "flask",
+  "buildCommand": "python -c \"import shutil; shutil.copytree('static', 'public/static', dirs_exist_ok=True)\""
+}

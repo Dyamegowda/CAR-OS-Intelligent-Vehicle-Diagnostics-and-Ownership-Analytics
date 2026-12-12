@@ -74,6 +74,9 @@
 
 <!-- ══════════════════════════ MAIN CONTENT ══════════════════════════════ -->
 <div class="main-content">
+  {% if config.get('PUBLIC_DEMO') %}
+  <aside style="padding:10px 0;font-size:13px">Public demo · Sample fleet · Changes are temporary. Use fictional details only. File uploads are disabled.</aside>
+  {% endif %}
   <!-- Top Header -->
   <header class="top-header">
     <div>

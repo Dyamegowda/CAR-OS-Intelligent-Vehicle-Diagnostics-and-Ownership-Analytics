@@ -22,6 +22,7 @@ instance/*.sqlite3
 *.db
 *.sqlite
 *.sqlite3
+!data/vercel-demo.sqlite
 !instance/.gitkeep
 
 # Secrets and environment configuration

@@ -39,5 +39,6 @@ config_map = {
     "development": DevelopmentConfig,
     "testing": TestingConfig,
     "production": ProductionConfig,
+    "vercel_demo": ProductionConfig,
     "default": DevelopmentConfig,
 }

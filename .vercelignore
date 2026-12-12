@@ -1,0 +1,14 @@
+.venv*/
+venv/
+instance/
+.env*
+**/__pycache__/
+*.pyc
+tests/
+experiments/
+ml/saved_models/backup_pre_indian_integration/
+dataset/drive*.csv
+dataset/live*.csv
+dataset/idle*.csv
+train_set.csv
+test_set.csv

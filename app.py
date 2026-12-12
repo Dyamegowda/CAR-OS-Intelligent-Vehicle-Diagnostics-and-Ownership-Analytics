@@ -15,8 +15,11 @@ def create_app(config_name: str = "default") -> Flask:
     # Load config
     app.config.from_object(config_map[config_name])
 
-    # Ensure instance folder exists
-    os.makedirs(app.instance_path, exist_ok=True)
+    if config_name == "vercel_demo":
+        from demo_runtime import configure_demo
+        configure_demo(app)
+    else:
+        os.makedirs(app.instance_path, exist_ok=True)
 
     # Initialize extensions
     db.init_app(app)
@@ -83,6 +86,8 @@ def create_app(config_name: str = "default") -> Flask:
     return app
 
 
-if __name__ == "__main__":
+if os.environ.get("CAR_OS_DEMO") == "1" or os.environ.get("VERCEL") == "1":
+    app = create_app("vercel_demo")
+elif __name__ == "__main__":
     app = create_app("development")
     app.run(debug=True, host="127.0.0.1", port=5000)
