@@ -1,429 +1,333 @@
-# CAR OS: INTELLIGENT VEHICLE SYSTEM AND COST MANAGEMENT PLATFORM
+# CAR OS – Intelligent Vehicle Diagnostics and Ownership Analytics
 
-[![Python](https://img.shields.io/badge/Python-3.10%2B%20(Verified%203.14)-blue.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/Flask-3.0.3-black.svg)](https://flask.palletsprojects.com/)
-[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0.36-red.svg)](https://www.sqlalchemy.org/)
-[![SQLite](https://img.shields.io/badge/Database-SQLite%203-lightgrey.svg)](https://www.sqlite.org/)
-[![Scikit-Learn](https://img.shields.io/badge/ML-Scikit--Learn%201.5.2%2B-orange.svg)](https://scikit-learn.org/)
-[![Chart.js](https://img.shields.io/badge/Charts-Chart.js%204.4.4-ff6384.svg)](https://www.chartjs.org/)
-[![License](https://img.shields.io/badge/License-Academic%20Mini--Project-green.svg)]()
+CAR OS helps vehicle owners and fleet managers answer three questions. **Which vehicles need attention? What does each kilometre cost? Is it time to maintain, repair, or sell?**
 
-> **Academic College Mini-Project**: A full-stack vehicle management, telemetry diagnostics, trip accounting, and ownership cost analysis platform built with Flask, SQLAlchemy, SQLite, Chart.js, and companion Scikit-Learn models.
+Each vehicle has a profile that connects its service history, diagnostic readings, fuel or charging logs, trips, drivers and expenses. CAR OS uses those records to explain health scores, estimate resale value and compare ownership costs in Indian rupees.
 
----
+[Quick start](#quick-start) · [Demo](#demo) · [Features](#features) · [Core calculations](#core-calculations) · [Assistant](#assistant) · [Architecture](#architecture) · [Machine learning](#machine-learning) · [API](#api) · [Testing](#testing) · [Troubleshooting](#troubleshooting)
 
-## Table of Contents
+## Quick start
 
-1. [Project Overview](#1-project-overview)
-2. [Current Modules](#2-current-modules)
-3. [Manual Odometer-Based Trip Management](#3-manual-odometer-based-trip-management)
-4. [Architecture and Design Decisions](#4-architecture-and-design-decisions)
-5. [Folder Structure](#5-folder-structure)
-6. [Installation and Setup (Windows PowerShell)](#6-installation-and-setup-windows-powershell)
-7. [Demonstration Data Instructions](#7-demonstration-data-instructions)
-8. [Machine Learning and Decision Architecture](#8-machine-learning-and-decision-architecture)
-9. [REST API Documentation](#9-rest-api-documentation)
-10. [Testing](#10-testing)
-11. [Important Project Limitations](#11-important-project-limitations)
+Use **Python 3.12**, Git and Windows PowerShell. One Flask process serves the web interface and API. On startup, CAR OS creates the SQLite tables and applies the included schema updates.
 
----
-
-## 1. Project Overview
-
-**CAR OS** centralizes vehicle lifecycle tracking, operating expenditures, fuel and EV charging energy metrics, manual odometer-based trip logs, diagnostic trouble codes (DTCs), tri-tier vehicle valuation, and transparent **Maintain–Repair–Sell** recommendations in a unified web platform.
-
-It is designed to support:
-- **Personal vehicle owners** tracking servicing intervals, fuel economy, trip costs, and resale equity.
-- **Fleet operators** monitoring multi-vehicle health status, scheduled service budgets, and fleet-wide Total Cost of Ownership (TCO).
-- **Cab operators** tracking per-kilometre running costs, tolls, parking, and high-mileage wear across Petrol, Diesel, CNG, Hybrid, and Electric vehicles.
-- **Rental vehicle owners** categorizing **Personal**, **Business**, and **Rental** trips and comparing vehicle utilization without double-counting expenses.
-
----
-
-## 2. Current Modules
-
-| # | Module | Route(s) | Core Capabilities |
-| :-: | :--- | :--- | :--- |
-| 1 | **Dashboard** | `/`, `/dashboard` | Fleet KPI summary (vehicles, average health, Healthy/Attention/Critical breakdown, resale total, Fleet TCO, upcoming maintenance), plus Chart.js charts for health distribution, 6-month expenses, and maintenance categories. |
-| 2 | **Vehicle Registry** | `/vehicles`, `/vehicles/add`, `/vehicles/<id>` | Full CRUD with local vehicle-catalogue autocomplete (`/api/vehicles/catalogue`), powertrain classification (`Petrol`, `Diesel`, `CNG`, `Hybrid`, `Electric`), optional OBD snapshot on add, manual showroom-price override, and automatic score/valuation recalculation. |
-| 3 | **Maintenance Management** | `/maintenance`, `/maintenance/add`, `/maintenance/import` | Component-level service logs, rule-based overdue/upcoming reminders (`date` and `odometer` thresholds), empirical scheduled service cost budgets, and Excel service-history ingestion (`CAR_OS_Dataset_Service_History_VISIBLE.xlsx`). |
-| 4 | **Fuel & EV Charging Management** | `/fuel`, `/fuel/add` | Fill-up and charging logs with date/vehicle filters, bidirectional `quantity × unit_price` calculation, monthly expense/distance chart, and strict unit segregation (`km/L` for Petrol/Diesel/Hybrid, `km/kg` for CNG, `km/kWh` for EV). |
-| 5 | **Expense Management** | `/expenses`, `/expenses/add` | Categorized operational expenditures (`Fuel`, `Maintenance/Repair`, `Insurance`, `Registration/Tax`, `Cleaning`, `Parts`, `Tyres`, `Parking & Tolls`, `Other`), modal + AJAX quick entry, category breakdown, and linked-record deduplication. |
-| 6 | **OBD-II Diagnostics** | `/diagnostics`, `/diagnostics/add`, `/diagnostics/import` | Manual DTC logging (e.g., `P0420`, `P0300`), powertrain-aware parameter checks (e.g., excluding ICE coolant/RPM for EVs), and 3-step CSV telemetry import wizard with duplicate detection and rejection error CSV download. |
-| 7 | **Vehicle Health Assessment** | Integrated in Vehicles & `health_service.py` | Deterministic `0–100` scoring formula deducting capped points for vehicle age, odometer mileage, service history completeness, reported issues, and optional OBD-II DTC/coolant/12V battery advisories. |
-| 8 | **Resale Valuation** | `/valuation` | Tri-tier valuation displaying **Original Showroom Price** (variant/year-matched catalog or user-entered), **Current Market Asking Price** (CarDekho 2020 comparable listings with strict powertrain and ±3-year filters), and **Estimated Resale Value** (CarDekho ML + EV/condition calibration). |
-| 9 | **Maintain–Repair–Sell Decision Support** | `/decisions`, `/decisions/<id>` | Explainable rule-based recommender evaluating health score, reported issues, cumulative maintenance cost vs. resale ratio, service history, OBD DTCs, fuel economy, and depreciation. |
-| 10 | **Fleet Analytics & TCO** | `/reports`, `/api/reports`, `/api/dashboard` | Vehicle-wise TCO combining maintenance, fuel/energy, and deduplicated standalone expenses (`cost_per_km`, `tco_per_km`) without double-counting linked maintenance, fuel, or trip expenses. |
-| 11 | **Manual Odometer-Based Trip Management** | `/trips`, `/trips/add`, `/trips/history`, `/trips/<id>` | Manual odometer trip logging, start/end time duration calculation, `Actual` vs. `Estimated` vs. `Unavailable` fuel accounting, `Toll`/`Parking`/`Food`/`Other` trip expenses synced to `ExpenseRecord`, and monthly/vehicle analytics. |
-
----
-
-## 3. Manual Odometer-Based Trip Management
-
-CAR OS Trip Management is **strictly manual odometer-based**. It does not use GPS tracking, browser geolocation, or external route-mapping APIs.
-
-### Manual Trip Entry (`/trips/add` & `/trips/<id>/edit`)
-- **Vehicle selection** (validates registered vehicle exists)
-- **Trip date** (defaults to current date)
-- **Starting location** and **Destination**
-- **Starting odometer** and **Ending odometer** (server enforces `Ending Odometer >= Starting Odometer` and non-negative values; optional checkbox to sync the vehicle's main odometer when higher)
-- **Start time** and **End time** (optional `HH:MM`; server validates `End Time >= Start Time`)
-- **Trip category**: `Personal`, `Business`, or `Rental`
-- **Purpose** and **Notes**
-- **Optional actual fuel/energy consumed & cost**, plus **optional other trip expenses**
-
-### Automatic Calculations
-```text
-Distance (km)      = Ending Odometer − Starting Odometer
-Duration           = End Time − Start Time
-Total Trip Cost    = Effective Fuel Cost + Other Trip Expenses
-Cost per KM (₹/km) = Total Trip Cost / Distance
-```
-- Returns `Unavailable` (`None`) for Total Trip Cost and Cost per KM when neither fuel cost nor other trip expenses exist (or when distance is `0`).
-
-### Fuel and Energy Accounting
-- **Strict unit segregation**:
-  - **Petrol / Diesel / Hybrid**: Litres (`L`, `km/L`)
-  - **CNG**: Kilograms (`kg`, `km/kg`)
-  - **Electric (EV)**: Kilowatt-hours (`kWh`, `km/kWh`)
-- **Three explicit data states** (`fuel_data_source` in [`models/vehicle_models.py`](models/vehicle_models.py) and `calculate_trip_fuel_details()` in [`services/trip_service.py`](services/trip_service.py)):
-  1. **Actual**: User explicitly enters actual fuel/energy consumed and/or actual trip fuel cost (`is_fuel_estimated = False`).
-  2. **Estimated**: Derived pro-rata from the vehicle's existing `FuelRecord` entries (`Avg Economy = sum(distance_km) / sum(quantity)`, `Est. Consumed = Distance / Avg Economy`, `Est. Cost = Est. Consumed × Avg Unit Price`). Never assumes an entire tank fill-up was consumed during one trip.
-  3. **Unavailable**: If the vehicle has insufficient `FuelRecord` history (or `Distance = 0`), values remain `None` and the UI displays **Unavailable** instead of fabricating fuel numbers.
-
-### Trip Expenses & Fleet TCO Double-Counting Prevention
-- **Categories**: `Toll`, `Parking`, `Food`, `Other` (`TripExpense`).
-- **Ledger synchronization**: Creating, editing, or deleting a `TripExpense` automatically creates, updates, or deletes a matching `ExpenseRecord` linked via `ExpenseRecord.linked_trip_expense_id` (`Toll`/`Parking` → `Parking & Tolls`; `Food`/`Other` → `Other`). Deleting that linked expense from `/expenses` also removes the corresponding `TripExpense`.
-- **Anti-double-counting guarantee**:
-  - Fleet TCO (`analytics_routes.py`) sums `MaintenanceRecord.cost + FuelRecord.cost + non_maint_expenses` (from `ExpenseRecord`, excluding `linked_maintenance_id` and `Fuel` categories).
-  - Because trip tolls/parking/food/other expenses live in `ExpenseRecord` with `linked_trip_expense_id`, they appear in `/expenses` and Fleet TCO **exactly once**.
-  - Estimated or actual per-trip fuel cost stored on `Trip` is **never** added on top of `FuelRecord.cost` in Fleet TCO.
-
-### Trip Analytics & History
-- **Dashboard (`/trips`)**: Total trips, total distance travelled, total trip expenses (`Fuel + Other`), average trip cost per km, most-used vehicle, unit-segregated fuel/energy summary, **Monthly Distance & Trip Count** chart, **Monthly Trip Expenses (Fuel vs. Other)** stacked bar chart, **Vehicle-Wise Distance Comparison** horizontal bar chart, **Personal vs. Business vs. Rental** doughnut & breakdown table, monthly statistics table, and recent trips.
-- **Trip History (`/trips/history`)**: Filterable by **Vehicle**, **Date range** (`date_from`–`date_to`), and **Trip category** (`Personal`, `Business`, `Rental`), with links to view details, edit, or delete trips.
-
----
-
-## 4. Architecture and Design Decisions
-
-CAR OS follows a layered Flask architecture separating HTTP routing, business logic, persistence, and presentation:
-
-```text
-Browser (Jinja2 + CSS3 + Vanilla JS + Chart.js 4.4.4)
-   │
-   ▼
-Flask Blueprints (routes/) ──► Request validation, HTML rendering & JSON APIs
-   │
-   ▼
-Domain Services (services/) ──► Deterministic formulas, ML inference, CSV/Excel ingestion, TCO sync
-   │
-   ▼
-SQLAlchemy 2.0 ORM (models/) ──► Relational schema, cascades, indexes & SQLite migrations
-   │
-   ▼
-SQLite Database (instance/caros.db)
-```
-
-- **Application Factory & Blueprints**: [`app.py`](app.py) implements `create_app(config_name)` using [`config.py`](config.py) (`DevelopmentConfig`, `TestingConfig`, `ProductionConfig`) and registers 5 Blueprints: `vehicle_bp`, `maintenance_bp`, `fuel_bp`, `analytics_bp`, and `trip_bp`.
-- **Database Schema & Non-Destructive Migrations**: [`models/vehicle_models.py`](models/vehicle_models.py) defines 9 ORM tables (`Vehicle`, `MaintenanceRecord`, `FuelRecord`, `ExpenseRecord`, `DiagnosticRecord`, `OBDRecord`, `ValuationRecord`, `Trip`, `TripExpense`) with foreign keys, cascade delete-orphans, and compound indexes. On startup, `create_app()` calls `apply_sqlite_migrations(db.engine)` followed by `db.create_all()` to inspect existing SQLite tables and safely add new columns without dropping existing user data.
-- **Frontend & Visualizations**: Jinja2 templates inherit from [`templates/base.html`](templates/base.html), styled with custom CSS variables in [`static/css/style.css`](static/css/style.css), interactive modals/DOM helpers in [`static/js/app.js`](static/js/app.js), and **Chart.js 4.4.4** helpers in [`static/js/charts.js`](static/js/charts.js) (passing server JSON via `<script type="application/json">` blocks).
-
----
-
-## 5. Folder Structure
-
-```text
-car_os/
-├── app.py                                      # Flask application factory & Jinja filters
-├── config.py                                   # Development, Testing & Production configs
-├── run.py                                      # Web server launcher (127.0.0.1:5000)
-├── seed_data.py                                # Wrapper delegating to scripts/reset_demo_data.py
-├── requirements.txt                            # Python dependencies
-├── README.md                                   # Project documentation
-├── CAR_OS_Dataset_Service_History_VISIBLE.xlsx # Sample service history workbook for import
-├── toyota_car_os_dataset.csv                   # Auxiliary evaluation dataset
-├── train_set.csv                               # Auxiliary evaluation split
-├── test_set.csv                                # Auxiliary evaluation split
-│
-├── models/
-│   ├── __init__.py                             # Exports db and all ORM models
-│   └── vehicle_models.py                       # ORM models, indexes & apply_sqlite_migrations()
-│
-├── routes/
-│   ├── __init__.py
-│   ├── vehicle_routes.py                       # Vehicle CRUD, catalogue autocomplete & showroom override
-│   ├── maintenance_routes.py                   # Maintenance CRUD, reminders & Excel dataset import
-│   ├── fuel_routes.py                          # Fuel/EV logging & date-filtered summaries
-│   ├── analytics_routes.py                     # Dashboard, expenses, valuation, decisions, OBD & reports
-│   └── trip_routes.py                          # Manual odometer trips, trip expenses & trip analytics
-│
-├── services/
-│   ├── __init__.py
-│   ├── health_service.py                       # Deterministic 0–100 health score & OBD penalty rules
-│   ├── valuation_service.py                    # Tri-tier valuation (Showroom, Market, Resale)
-│   ├── showroom_price_service.py               # Variant/year catalog matching & starting price lookup
-│   ├── market_pricing_service.py               # CarDekho 2020 comparable listing filter & IQR cleaning
-│   ├── fuel_service.py                         # Powertrain-segregated km/L, km/kg, km/kWh analytics
-│   ├── maintenance_service.py                  # Calendar & odometer service reminder classification
-│   ├── maintenance_budget_service.py           # Scheduled periodic service cost estimates
-│   ├── decision_service.py                     # Explainable Maintain–Repair–Sell rule engine
-│   ├── obd_service.py                          # DTC validation, knowledge base & parameter checks
-│   ├── obd_reference_service.py                # Powertrain OBD PID applicability rules
-│   ├── obd_import_service.py                   # 3-step OBD CSV preview, mapping & ingestion
-│   ├── dataset_service.py                      # Excel service history inspection & idempotent import
-│   ├── vehicle_catalogue_service.py            # Local make/model autocomplete index
-│   └── trip_service.py                         # Odometer distance, time duration, fuel/expense sync & analytics
-│
-├── ml/
-│   ├── __init__.py
-│   ├── train_models.py                         # Synthetic baseline training (RF, GBR, Ridge)
-│   ├── train_indian_resale.py                  # CarDekho Indian resale GBR training pipeline
-│   ├── predict.py                              # Model loaders & /api/ml/status provider
-│   ├── evaluation.py                           # CLI audit report for saved ML artifacts
-│   └── saved_models/                           # Serialized .pkl artifacts (plus pre-integration backup)
-│
-├── data/
-│   ├── README.md                               # Provenance notes for reference datasets
-│   ├── indian_showroom_prices.csv              # Historical variant-level ex-showroom prices
-│   ├── indian_starting_prices_top5.csv         # Top 5 Indian OEM starting ex-showroom prices
-│   ├── indian_starting_prices_top5.json        # JSON mirror of starting price reference
-│   └── obd_reference_parameters.json           # Powertrain OBD parameter ranges & applicability
-│
-├── dataset/                                    # Raw CarDekho CSV, EV CSV, OBD drive/idle/live CSVs & docs
-│
-├── experiments/
-│   └── new_datasets_eval/                      # Offline benchmark scripts & summary JSON
-│
-├── scripts/
-│   ├── reset_demo_data.py                      # Dry-run & operational fleet reset/seeder
-│   ├── seed_trip_demo_data.py                  # Idempotent manual trip & trip-expense demo seeder
-│   ├── extract_top5_prices.py                  # PDF-to-CSV/JSON price extraction helper
-│   └── smoke_all_valuations.py                 # CLI smoke check for /api/vehicles/<id>/valuation
-│
-├── templates/                                  # Jinja2 HTML templates
-│   ├── base.html                               # Sidebar layout, flash alerts & delete modal
-│   ├── index.html                              # Fleet Overview dashboard
-│   ├── vehicles.html                           # Fleet directory & filters
-│   ├── add_vehicle.html                        # Vehicle registration with autocomplete & OBD fields
-│   ├── vehicle_detail.html                   # Tri-tier valuation, OBD, maintenance & audit view
-│   ├── maintenance.html                        # Maintenance history, reminders & budgets
-│   ├── add_maintenance.html                    # Service record entry form
-│   ├── import_dataset.html                     # Excel service history import UI
-│   ├── fuel.html                               # Fuel & EV energy dashboard & segregated breakdown
-│   ├── add_fuel.html                           # Fuel/charging entry form
-│   ├── expenses.html                           # Expense ledger, category cards & quick-add modal
-│   ├── add_expense.html                        # Standalone expense entry form
-│   ├── diagnostics.html                        # OBD-II & manual diagnostic logs
-│   ├── add_diagnostic.html                     # Manual diagnostic entry form
-│   ├── import_obd.html                         # 3-step OBD CSV import wizard
-│   ├── valuation.html                          # Fleet tri-tier valuation comparison
-│   ├── decisions.html                          # Fleet Maintain–Repair–Sell overview
-│   ├── decision_detail.html                    # Single-vehicle decision rationale breakdown
-│   ├── reports.html                            # Fleet TCO & cost/km reports
-│   ├── trips.html                              # Trip Management dashboard & monthly/vehicle charts
-│   ├── add_trip.html                           # Manual odometer trip entry form
-│   ├── edit_trip.html                          # Edit manual trip form
-│   ├── trip_history.html                       # Filterable trip history table
-│   └── trip_detail.html                        # Trip details, fuel breakdown & trip expenses
-│
-├── static/
-│   ├── css/style.css                           # Dark navy & teal dashboard theme
-│   └── js/
-│       ├── app.js                              # Flash dismissal, delete modal & nav highlighting
-│       └── charts.js                           # Chart.js renderers (fleet, fuel & trip charts)
-│
-├── tests/                                      # Automated unittest test suites
-│   ├── test_api.py
-│   ├── test_autocomplete_and_obd_import.py
-│   ├── test_calculations.py
-│   ├── test_dataset_and_lifecycle.py
-│   ├── test_demo_data_reset.py
-│   ├── test_expenses.py
-│   ├── test_fuel_and_valuation_fixes.py
-│   ├── test_indian_datasets_integration.py
-│   ├── test_obd.py
-│   ├── test_trips.py
-│   ├── test_ui_and_calculation_improvements.py
-│   ├── test_valuation_system.py
-│   └── test_vehicles.py
-│
-└── instance/
-    └── .gitkeep                                # SQLite DB (caros.db) created at runtime
-```
-
----
-
-## 6. Installation and Setup (Windows PowerShell)
-
-### Prerequisites
-- Python 3.10 or newer (verified on Python 3.14.6)
-- Git
-
-### Step-by-Step Setup
-
-1. **Clone the repository and enter the project directory:**
-```powershell
-git clone https://github.com/suhasbs19/car_os.git
-cd car_os
-```
-
-2. **Create and activate a virtual environment:**
-```powershell
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-```
-*(If PowerShell blocks script execution, run `Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass` first.)*
-
-3. **Install dependencies:**
-```powershell
-pip install -r requirements.txt
-```
-
-4. **Initialize or migrate the SQLite database:**
-```powershell
-python -c "from app import create_app; create_app('development')"
-```
-This creates `instance\caros.db` (if missing) and executes `apply_sqlite_migrations()` + `db.create_all()` non-destructively.
-
-5. **Seed demonstration data (optional — see [Section 7](#7-demonstration-data-instructions)):**
-```powershell
-python seed_data.py
-python scripts/seed_trip_demo_data.py
-```
-
-6. **Run the application:**
-```powershell
-python run.py
-```
-Open **[http://127.0.0.1:5000](http://127.0.0.1:5000)** in your browser.
-
----
-
-## 7. Demonstration Data Instructions
-
-CAR OS provides separate scripts for **fleet baseline data** and **trip demonstration data**:
-
-### A. Initial Demo Fleet & Operational Records
-- **`scripts/reset_demo_data.py`** (also invoked by **`seed_data.py`**):
-  - **Dry-run preview (safe, makes no DB changes):**
-    ```powershell
-    python scripts/reset_demo_data.py --dry-run
-    ```
-  - **Apply fleet reset & seeding (replaces operational tables with 8 demo vehicles, 15 maintenance records, 26 fuel/EV/CNG records, 25 expenses, 7 OBD records, and 7 manual diagnostics):**
-    ```powershell
-    python scripts/reset_demo_data.py --confirm-destructive-cleanup
-    ```
-    Or via the wrapper:
-    ```powershell
-    python seed_data.py
-    ```
-  > **Warning:** `seed_data.py` and `--confirm-destructive-cleanup` clear existing operational rows in FK-safe order before inserting the 8 baseline demo vehicles. Do not run them if you want to keep custom operational data.
-
-### B. Trip Management Demo Data (`scripts/seed_trip_demo_data.py`)
-- **Preview without modifying the database:**
-  ```powershell
-  python scripts/seed_trip_demo_data.py --dry-run
-  ```
-- **Insert realistic demo trips & expenses safely (idempotent — safe to run multiple times):**
-  ```powershell
-  python scripts/seed_trip_demo_data.py
-  ```
-  Inserts 20 manual odometer trips across 4 calendar months (`Business`, `Personal`, `Rental`), 28 synchronized `TripExpense` items (`Toll`, `Parking`, `Food`, `Other`), and demonstrates all three fuel states (`Actual`, `Estimated`, `Unavailable`) using the existing 8 vehicles plus one non-duplicate Hybrid vehicle (`DEMO-KA-009`). Demo records carry `[DEMO_TRIP_SEED:...]` markers so re-runs skip existing entries instead of duplicating them.
-- **Remove only the seeded trip demo data (preserving user records and existing fleet):**
-  ```powershell
-  python scripts/seed_trip_demo_data.py --remove
-  ```
-
----
-
-## 8. Machine Learning and Decision Architecture
-
-CAR OS explicitly separates **empirical/synthetic ML models** from **deterministic rule-based calculations** and **heuristic decision support**.
-
-### Implemented ML Models (`ml/`)
-
-| Artifact (`ml/saved_models/`) | Script | Algorithm | Input Features | Target | Training Dataset | Live Usage |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| `resale_regressor_cardekho_v1.pkl` | `ml/train_indian_resale.py` | `TransformedTargetRegressor` (`log1p`/`expm1`) + `GradientBoostingRegressor` (200 trees, `max_depth=5`) | `make`, `model_family`, `year`, `vehicle_age`, `km_driven`, `fuel`, `seller_type`, `transmission`, `owner` | `selling_price` (INR ₹) | `dataset/CAR DETAILS FROM CAR DEKHO.csv` (3,577 deduplicated rows up to 2020; 2,861 train / 716 test) | **Used in live valuation** (`services/valuation_service.py` when `engine="auto"` or `"cardekho_ml"` for known ICE makes), calibrated with comparable market prices and vehicle condition multipliers. |
-| `health_classifier.pkl` | `ml/train_models.py` | `RandomForestClassifier` (100 trees, balanced weights) | `age`, `odometer`, `reported_issues`, `service_history`, `fuel_type` | `health_status` (`Healthy`, `Attention`, `Critical`) | 800 synthetic generated vehicles | **Analytical/demo only** (`ml.predict.predict_health_ml()`, `/api/ml/status`). Live vehicle health uses deterministic rules. |
-| `resale_regressor.pkl` | `ml/train_models.py` | `GradientBoostingRegressor` (100 trees) | `age`, `odometer`, `reported_issues`, `health_score`, `service_history`, `fuel_type` | `resale_value` (INR ₹) | 800 synthetic generated vehicles | **Analytical/demo only** (`/api/ml/status`). |
-| `fuel_efficiency_regressor.pkl` | `ml/train_models.py` | `Ridge` (`alpha=1.0`) | `age`, `odometer`, `reported_issues`, `health_score`, `fuel_type` | `fuel_efficiency` (`km/L` or `km/kWh`) | 800 synthetic generated vehicles | **Analytical/demo only** (synthetic R² ≈ 0.018; live fuel economy uses deterministic arithmetic). |
-
-### Rule-Based Calculations vs. Heuristic Decision Support vs. ML
-- **Deterministic Rule-Based Calculations**:
-  - **Health Score** (`services/health_service.py`): Starts at `100` and subtracts capped penalties for age (`min(age*3, 30)`), mileage (`min((odometer//10000)*2, 30)`), service history (`0/10/20`), reported issues (`min(issues*10, 40)`), and optional OBD penalties (up to `15`).
-  - **Fuel & Trip Cost Arithmetic** (`services/fuel_service.py`, `services/trip_service.py`): Exact `distance / quantity`, `End - Start` odometer/time calculations, and unit-segregated aggregation.
-  - **Maintenance Reminders** (`services/maintenance_service.py`): Date and odometer threshold checks (`Overdue` / `Upcoming` / `OK`).
-- **Heuristic Decision Support** (`services/decision_service.py`): Evaluates configurable thresholds across health score, reported issues, maintenance-cost-to-resale ratio (`> 30%`), service history, OBD DTCs, fuel economy, and cumulative depreciation to output **Maintain**, **Repair**, **Sell**, or **Insufficient Data** with transparent reasons and confidence levels (`High`, `Medium`, `Low`).
-- **ML Retraining & Evaluation Commands**:
-  ```powershell
-  python ml/train_indian_resale.py   # Retrain CarDekho Indian resale model
-  python ml/train_models.py          # Retrain all 3 synthetic demo models + CarDekho model
-  python ml/evaluation.py            # Print formal ML audit & predictive-maintenance feasibility report
-  ```
-
----
-
-## 9. REST API Documentation
-
-All endpoints are verified directly against the registered Flask routes:
-
-| Method | Endpoint | Description |
-| :--- | :--- | :--- |
-| `GET` | `/api/dashboard` | Fleet KPIs, health counts, Fleet TCO, non-maintenance expenses, 6-month expense trend, and maintenance category breakdown. |
-| `GET` | `/api/vehicles` | List all registered vehicles with health scores and tri-tier valuation fields. |
-| `GET` | `/api/vehicles/<int:vehicle_id>` | Detailed JSON representation of a single vehicle. |
-| `GET` | `/api/vehicles/catalogue` | Autocomplete make/model suggestions from local vehicle catalog (`?q=&limit=`). |
-| `GET` | `/api/vehicles/<int:vehicle_id>/valuation` | Tri-tier valuation JSON (Original Showroom Price, Current Market Price, Estimated Resale Value, depreciation & confidence). |
-| `GET` | `/api/maintenance` | List maintenance records (`?vehicle_id=`). |
-| `GET` | `/api/dataset/inspect` | Inspect sheets, row counts, and vehicle mapping candidates in `CAR_OS_Dataset_Service_History_VISIBLE.xlsx`. |
-| `POST` | `/api/dataset/import` | Execute dry-run preview or live idempotent ingestion of Excel service history records. |
-| `GET` | `/api/fuel` | List fuel and EV charging records (`?vehicle_id=`). |
-| `GET` | `/api/trips` | List manual odometer trips (`?vehicle_id=&category=`). |
-| `GET` | `/api/trips/<int:trip_id>` | Full JSON payload for a single trip including fuel details and `trip_expenses`. |
-| `GET` | `/api/trips/analytics` | Trip totals, monthly stats, segregated fuel summary, vehicle-wise comparison, and category comparison (`?vehicle_id=`). |
-| `GET` | `/api/ml/status` | Availability, training data type, metrics, and limitations for all ML artifacts. |
-| `GET` | `/api/reports` | Vehicle-wise maintenance, fuel, deduplicated expense, TCO, and cost-per-km summaries. |
-
-*(Web UI form endpoints also support `POST` actions for vehicle deletion, recalculation, showroom price updates, maintenance/fuel/expense/trip CRUD, and 3-step OBD CSV import.)*
-
----
-
-## 10. Testing
-
-Run the complete automated test suite using Python's built-in `unittest` runner (all tests execute against isolated in-memory SQLite databases via `TestingConfig` without modifying `instance/caros.db`):
+### First run from GitHub
 
 ```powershell
-python -m unittest discover -s tests
+git clone https://github.com/Dyamegowda/CAR-OS-Intelligent-Vehicle-Diagnostics-and-Ownership-Analytics.git caros
+Set-Location .\caros
+py -3.12 -m venv .venv312
+.\.venv312\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv312\Scripts\python.exe run.py
 ```
 
-Run individual module suites:
+Open **[http://127.0.0.1:5000](http://127.0.0.1:5000)**. Keep the terminal open while using the app. Press **Ctrl+C** to stop it.
+
+### Returning to an existing installation
+
+From the folder containing `run.py`, run the following command.
+
 ```powershell
-python -m unittest tests\test_trips.py
-python -m unittest tests\test_expenses.py
-python -m unittest tests\test_fuel_and_valuation_fixes.py
-python -m unittest tests\test_valuation_system.py
+.\.venv312\Scripts\python.exe run.py
 ```
 
-**Test coverage across the 13 test files (`tests/`)**:
-- **Vehicles & Calculations**: CRUD validation, health score boundaries, and valuation bounds (`test_vehicles.py`, `test_calculations.py`).
-- **Trips & Expenses**: Manual odometer/duration validation, `Actual`/`Estimated`/`Unavailable` fuel handling across Petrol/Diesel/CNG/EV/Hybrid, `TripExpense` sync, and TCO anti-double-counting (`test_trips.py`, `test_expenses.py`).
-- **Fuel & Valuation Fixes**: Variant-exact showroom lookup, CarDekho powertrain/±3-year filtering, mixed-fleet unit segregation, and `quantity × unit_price` checks (`test_fuel_and_valuation_fixes.py`, `test_valuation_system.py`).
-- **OBD, Ingestion & APIs**: Autocomplete, OBD DTC validation, 3-step CSV import idempotency, Excel service history ingestion, demo data reset safety, and JSON API contracts (`test_obd.py`, `test_autocomplete_and_obd_import.py`, `test_dataset_and_lifecycle.py`, `test_demo_data_reset.py`, `test_indian_datasets_integration.py`, `test_ui_and_calculation_improvements.py`, `test_api.py`).
+To start with your own records, choose **Add Vehicle**, enter the registration number, make, model, year, fuel type and odometer reading, then open the vehicle profile. Add a service record and a fuel or charging log to start tracking costs.
 
-**Last verified run**: `python -m unittest discover -s tests` → **247 tests passed (`OK`)**.
+## Demo
 
----
+> **Data reset warning**
+>
+> Running `seed_data.py` or the reset script with `--confirm-destructive-cleanup` clears operational records in the selected database. Use a separate demo database. For normal startup, run only `run.py`.
 
-## 11. Important Project Limitations
+Open a **new PowerShell window** in the project folder. This example creates a uniquely named demo database in `instance/`. The database override applies only to this PowerShell session.
 
-- **No Live OBD-II Hardware / Dongle Interface**: CAR OS does not connect directly to physical ELM327/Bluetooth/CAN adapters; diagnostics rely on manual entry or CSV telemetry uploads, and DTC alerts are advisory only (not a substitute for mechanical inspection).
-- **Fuel Estimates Depend on Logged `FuelRecord` History**: Per-trip estimated consumption requires prior `FuelRecord` entries for that vehicle. Without sufficient history, estimates remain `Unavailable`.
-- **Resale Valuation Dataset Coverage & Cutoff**: The CarDekho secondary-market dataset (`CAR DETAILS FROM CAR DEKHO.csv`) stops at year **2020** and lacks Electric vehicles and many newer CNG trims. Vehicles outside the ±3-year dataset window or unsupported powertrains return unavailable market comparables and rely on rule-based/EV depreciation benchmarks, while exact showroom pricing is limited to variants present in `data/indian_showroom_prices.csv` unless entered manually by the user.
-- **Synthetic Demonstration ML Models**: `health_classifier.pkl`, `resale_regressor.pkl`, and `fuel_efficiency_regressor.pkl` are trained on 800 synthetic vehicles (`ml/train_models.py`) and are exposed solely for ML pipeline demonstration (`R² = 0.018` on the synthetic fuel model).
-- **Rule-Based Health & Decision Heuristics**: The `0–100` health score and **Maintain–Repair–Sell** recommendations are transparent heuristic aids using configurable thresholds, not certified mechanical inspections or financial advice.
-- **Manual Odometer Trip Scope & Single-User Local Deployment**: Trip Management requires manual odometer and time entry (no GPS route recording), and the application ships without user authentication/multi-tenant access control (intended for local academic/demonstration use via Flask development server).
-#   z e r o t o o n e  
- #   C A R - O S - I n t e l l i g e n t - V e h i c l e - D i a g n o s t i c s - a n d - O w n e r s h i p - A n a l y t i c s  
- 
+```powershell
+$demoName = "demo-$([guid]::NewGuid()).db"
+$demoPath = Join-Path (Get-Location).Path "instance\$demoName"
+$env:DATABASE_URL = "sqlite:///" + $demoPath.Replace('\', '/')
+.\.venv312\Scripts\python.exe -X utf8 scripts/reset_demo_data.py --dry-run
+```
+
+Check that the printed target ends with the new demo filename. Continue in the same window to populate it.
+
+```powershell
+.\.venv312\Scripts\python.exe -X utf8 seed_data.py
+.\.venv312\Scripts\python.exe -X utf8 scripts/seed_trip_demo_data.py
+.\.venv312\Scripts\python.exe run.py
+```
+
+The baseline contains eight vehicles with service, fuel, expense and diagnostic records. The trip script adds a hybrid vehicle, bringing the demo to **9 vehicles, 20 trips and 28 trip expenses**. It identifies previously seeded trips so repeated runs skip them.
+
+### Five-minute walkthrough
+
+1. Open **Overview** and select a health category to see the matching vehicles.
+2. Open a vehicle and choose **Explain score**. Compare the deductions with its odometer, service history and diagnostic readings.
+3. Open **Maintenance** and review the date or distance behind a reminder. Log a completed service with the same category and component to update the reminder.
+4. Open **Trips**, select a trip and compare fuel cost with tolls and parking. Find the linked charges in **Expenses**.
+5. Under **Insights**, compare vehicle costs in **Reports**, review **Valuation**, then open **Maintain-Repair-Sell** to inspect the recommendation and its reasons.
+
+Stop the server and close the demo terminal to return to the default database in a fresh session. To reopen the same demo, reuse its filename in `DATABASE_URL` and run `run.py`.
+
+## Features
+
+| Module | Main functions | Page |
+| --- | --- | --- |
+| Fleet overview | View vehicle count, average health, expenses, estimated resale value, recent vehicles, service reminders and six months of expense history. Open filtered lists from the dashboard. | `/` or `/dashboard` |
+| Vehicle registry | Search by make, model or registration. Filter by fuel type or health. Register vehicles with catalogue suggestions, variant, transmission, service history, reported issues and optional OBD readings. Recalculate scores or update the showroom price. | `/vehicles` |
+| Driver management | Add, edit and remove profiles. Assign, transfer or unassign drivers. Review the current assignment before confirming a transfer. Store an optional licence copy. | `/drivers` |
+| Maintenance | Log component, category, cost, date, odometer, completion status and next service targets. Review overdue work, upcoming service and model-based budget estimates. | `/maintenance` |
+| Service history import | Preview workbook sheets, map records to registered vehicles, check duplicates and optionally create linked expenses. | `/maintenance/import` |
+| Fuel and energy | Log distance, quantity, date, unit price and total cost. Compare fuel economy, monthly spending and charging efficiency by powertrain. | `/fuel` |
+| Trips | Record routes, odometers, optional times and purpose. Classify personal, business or rental travel. Edit trips, view history, track expenses and optionally update the vehicle odometer. | `/trips`, `/trips/history` |
+| Expenses | Record insurance, tax, cleaning, parts, tyres, parking, tolls and other costs. Filter by vehicle, category and dates. Review category totals and linked expenses. | `/expenses` |
+| OBD-II diagnostics | Log fault codes and parameter readings, review explanations and import telemetry CSV files with column mapping, validation, duplicate checks and rejected-row reports. | `/diagnostics`, `/diagnostics/import` |
+| Vehicle health | Inspect a score out of 100, health status, deductions and available diagnostic evidence. | `/vehicles/<id>` |
+| Resale valuation | Compare original showroom price, comparable asking prices and estimated resale value. Inspect depreciation, data coverage and valuation method. | `/valuation` |
+| Decision support | Review a Maintain, Repair, Sell or Insufficient Data result with reasons, warnings, thresholds and confidence. | `/decisions` |
+| Ownership reports | Compare maintenance, fuel, other expenses, distance, ownership cost and per-kilometre figures by vehicle and date range. | `/reports` |
+| CAR OS assistant | Ask about registered vehicles, compare costs, explain a score or fault code, and open prefilled forms for review. | Floating car button on every page |
+
+## Core calculations
+
+### 1. Vehicle health
+
+The [health service](services/health_service.py) starts at 100, subtracts the following penalties and limits the result to 0–100.
+
+| Input | Deduction | Maximum |
+| --- | --- | ---: |
+| Vehicle age | 3 points per year | 30 |
+| Odometer | 2 points per complete 10,000 km | 30 |
+| Declared service history | Full 0, partial or unknown 10, none 20 | 20 |
+| Reported issues | 10 points per issue | 40 |
+| Latest OBD snapshot | 5 per active fault code up to 10, plus 5 each for flagged coolant temperature and low battery voltage | 15 |
+
+**Healthy** is 80–100, **Attention** is 50–79 and **Critical** is below 50. Missing OBD data is displayed separately from a recorded scan with zero fault codes.
+
+For example, a four-year-old vehicle with 40,000 km, full service history, one reported issue and no OBD deductions scores **70/100**. The calculation is `100 − 12 − 8 − 0 − 10 = 70`.
+
+### 2. Maintenance reminders and budgets
+
+The [maintenance service](services/maintenance_service.py) checks the next service date and target odometer independently. An overdue condition takes priority.
+
+| Status | Trigger |
+| --- | --- |
+| Overdue | The due date has passed or the vehicle has reached its target mileage. |
+| Upcoming | Service is due within 30 days or the next 1,000 km. |
+| OK | Neither reminder condition applies. |
+
+A newer completed service supersedes older reminders for the same vehicle, category and component. Cancelled records are excluded. The [budget service](services/maintenance_budget_service.py) uses historical maintenance benchmarks to estimate scheduled service costs. These reminders use recorded intervals and rules.
+
+### 3. Fuel, charging and trips
+
+| Powertrain | Quantity | Efficiency |
+| --- | --- | --- |
+| Petrol, diesel, hybrid | Litres | km/L |
+| CNG | Kilograms | km/kg |
+| Electric | Kilowatt-hours | km/kWh |
+
+CAR OS keeps units separate when comparing a mixed fleet. It calculates efficiency from total distance divided by total quantity for the relevant fuel type.
+
+- **Trip distance** = ending odometer − starting odometer.
+- **Trip duration** = end time − start time when both are supplied.
+- **Actual fuel** uses user-entered trip quantity or cost.
+- **Estimated fuel** uses the vehicle's historical efficiency and unit price when sufficient data exists.
+- **Unavailable** marks missing fuel data when an estimate cannot be calculated.
+- **Trip cost** combines the available fuel cost and additional trip expenses. A per-kilometre result requires positive distance.
+
+Example — A vehicle travelled 450 km using 30 L costing ₹3,150. Its recorded efficiency is 15 km/L and its average price is ₹105/L. A 90 km trip would use an estimated 6 L costing ₹630. With ₹120 in tolls, the trip total is **₹750**, or **₹8.33/km**.
+
+### 4. Ownership cost and duplicate prevention
+
+The [report service](services/report_service.py) applies the same calculation to the report page, JSON API and assistant comparisons.
+
+| Metric | Calculation |
+| --- | --- |
+| Total cost of ownership (TCO) | Service costs + fuel and charging costs + eligible standalone expenses |
+| Service and fuel cost/km | (Service costs + fuel and charging costs) ÷ distance from fuel logs |
+| TCO/km | Total ownership cost ÷ distance from fuel logs |
+
+A service invoice linked to an expense contributes once. Fuel, Fuel & Energy and Charging ledger categories are excluded from standalone costs because fuel records supply energy spending. Trip tolls, parking, food and other charges sync to the expense ledger. Trip fuel estimates and actual trip fuel entries stay out of fleet TCO to prevent counting the same fuel twice.
+
+**Example** — ₹5,000 service + ₹3,150 fuel + ₹350 parking = **₹8,500 TCO**. Across 450 logged kilometres, TCO is **₹18.89/km**. The expense ledger can show a different gross total because it includes linked entries. When logged distance is zero, the report shows the per-kilometre figure as unavailable.
+
+### 5. Valuation and ownership decisions
+
+The [valuation service](services/valuation_service.py) separates three price concepts.
+
+1. **Original showroom price** comes from the price catalogue or a manual entry.
+2. **Market asking price** uses comparable listings when coverage permits.
+3. **Estimated resale value** combines the available valuation method with vehicle condition and market evidence. Rule-based depreciation and EV-specific estimates cover unsupported cases.
+
+The [decision service](services/decision_service.py) weighs health, issues, service records, diagnostic flags, fuel economy, depreciation and maintenance spending relative to resale value. A maintenance-to-resale ratio above 30% contributes a sell signal. Several signals determine the final recommendation. The decision thresholds are separate from the dashboard health bands.
+
+Confidence describes the completeness of the underlying records. High confidence requires at least two maintenance records, a fuel record, a positive resale estimate and a recorded health score.
+
+## Assistant
+
+Click or tap the floating car icon. Drag the icon or the chat title to reposition it. Keyboard users can focus the launcher and move it with the arrow keys. The browser tab remembers the launcher position and recent conversation.
+
+| Try asking | Expected response |
+| --- | --- |
+| “Which vehicles need attention?” | Matching vehicles with links to their profiles. |
+| “Explain score” | Health deductions for the selected vehicle. |
+| “Show overdue service” | Components, reminder reasons and actions to log service. |
+| “Log 30 litres for ₹3,150” | A unit check, calculated price and a fuel form to review. |
+| “Log a trip from Tumakuru to Bengaluru” | A trip form with the locations filled in. |
+| “Explain P0420” | A fault-code explanation and a link to diagnostics. |
+| “Compare costs last month” | A vehicle comparison with a filtered report link. |
+| “Should I repair or sell?” | The selected vehicle's recommendation and reasons. |
+
+The assistant uses local intent matching and existing application services. It needs no external AI key. Select a vehicle when prompted, complete missing fields, check the preview and confirm the save. Guided submissions use a unique receipt to prevent duplicate saves from repeated submissions.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI["Browser · Jinja pages, JavaScript and Chart.js"] --> Routes["Flask routes"]
+    UI --> Chat["Assistant requests"]
+    Chat --> Services["Health, maintenance, trips, costs and decisions"]
+    Routes --> Services
+    Routes --> ORM["SQLAlchemy models"]
+    Services --> ORM
+    ORM --> DB[("SQLite")]
+    Services --> Value["Resale valuation"]
+    Value --> Model["Saved scikit-learn model"]
+    Value --> Catalog["Price catalogues and comparable listings"]
+    Imports["Excel and OBD CSV files"] --> Preview["Mapping and validation"]
+    Preview --> Routes
+```
+
+### Technology stack
+
+| Layer | Technologies and responsibilities |
+| --- | --- |
+| Interface | HTML, Jinja templates, CSS and JavaScript for navigation, forms and the assistant. Chart.js renders analytics. |
+| Backend | Python, Flask and Werkzeug handle routes, requests, validation and file uploads. |
+| Persistence | Flask-SQLAlchemy and SQLAlchemy manage SQLite records and relationships. |
+| Data processing | pandas, NumPy, openpyxl and python-dateutil support data preparation and imports. pypdf supports price extraction. |
+| Machine learning | scikit-learn trains the models. Joblib stores and loads the fitted pipelines. |
+| Verification | Python unittest and Flask's test client exercise routes and calculations against an in-memory database. |
+
+### Repository map
+
+| Path | Purpose |
+| --- | --- |
+| [run.py](run.py), [app.py](app.py), [config.py](config.py) | Local launcher, application factory, blueprint registration, database initialization and configuration. |
+| [models/vehicle_models.py](models/vehicle_models.py) | Database tables, relationships, computed trip fields and SQLite schema updates. |
+| [routes/](routes/) | Vehicle, driver, maintenance, fuel, trip, analytics and assistant endpoints. |
+| [services/](services/) | Calculations, decisions, imports, pricing, diagnostic references and reports. |
+| [templates/](templates/) and [static/](static/) | Shared layout, module pages, stylesheets, charts and draggable chat interface. |
+| [data/](data/) and [dataset/](dataset/) | Price catalogues, diagnostic references, training data, sample telemetry and analysis reports. |
+| [ml/](ml/) and [ml/saved_models/](ml/saved_models/) | Training, evaluation, prediction and saved model files. |
+| [scripts/](scripts/) | Demo data management, price extraction and valuation checks. |
+| [tests/](tests/) | Automated tests covering feature workflows and regressions. |
+| [requirements.txt](requirements.txt) | Python dependency versions. |
+
+### Data relationships and configuration
+
+A vehicle is the central record. It links to many service events, fuel logs, expenses, trips, manual diagnostics, OBD snapshots and valuations. A vehicle can have multiple drivers. Each driver has one current vehicle assignment or is unassigned. Each trip can have multiple additional expenses linked to ledger entries.
+
+| Setting or path | Purpose |
+| --- | --- |
+| `instance/caros.db` | Default local SQLite database. |
+| `DATABASE_URL` | Optional database URI override read at startup. |
+| `SECRET_KEY` | Flask session key override. The bundled default is for development. |
+| `instance/uploads/driver_licenses/` | Local licence uploads. Accepted formats are PNG, JPEG, WebP and PDF, up to 5 MB per file. |
+| `ml/saved_models/` | Location of the bundled model artifacts. |
+
+Keep operational databases, licence copies, secret values and virtual environments out of Git. Use synthetic records for public demonstrations.
+
+## Machine learning
+
+The application includes four saved models. The Indian resale model supports valuation for eligible vehicles. The other three models demonstrate supervised learning on synthetic data.
+
+| Task | Algorithm | Data and role |
+| --- | --- | --- |
+| Indian resale valuation | Gradient Boosting Regressor with a logarithmic target transformation, 200 trees and maximum depth 5 | Historical CarDekho listings. Predicts a price from vehicle and ownership characteristics. |
+| Health classification | Random Forest Classifier | Synthetic demonstration. The user-facing health score follows the documented penalty rules. |
+| General resale regression | Gradient Boosting Regressor | Synthetic demonstration of price regression. |
+| Fuel efficiency regression | Ridge Regression | Synthetic demonstration. The dashboard calculates efficiency from logged distance and quantity. |
+
+The [Indian resale training pipeline](ml/train_indian_resale.py) cleans the data, prepares categorical and numeric inputs, and compares a baseline, Ridge and gradient boosting. See the [model report](dataset/INDIAN_RESALE_MODEL_REPORT.md) for historical evaluation results.
+
+### Optional model commands
+
+The saved models are included. Use these commands only when evaluating or retraining. Training can replace saved artifacts.
+
+```powershell
+.\.venv312\Scripts\python.exe -X utf8 -m ml.evaluation
+.\.venv312\Scripts\python.exe -X utf8 -m ml.train_indian_resale
+.\.venv312\Scripts\python.exe -X utf8 -m ml.train_models
+```
+
+### Importing records
+
+- **Excel service history** — Open Maintenance → Import Dataset. Inspect the bundled `CAR_OS_Dataset_Service_History_VISIBLE.xlsx`, map source vehicles, preview the changes and review whether linked expenses should be created before importing.
+- **OBD-II telemetry** — Open Diagnostics → Import CSV. Select the vehicle, upload a CSV, check the mapped columns and review accepted, duplicate and rejected rows. Download the error report to correct invalid entries. The importer limits files to 10 MB and 5,000 rows.
+
+## API
+
+All paths are relative to `http://127.0.0.1:5000`. Replace `<id>` with an existing numeric identifier.
+
+| Method | Endpoint | Response or action |
+| --- | --- | --- |
+| GET | `/api/dashboard` | Fleet totals, health distribution and expense trends. |
+| GET | `/api/vehicles`, `/api/vehicles/<id>` | Vehicle list or individual profile. |
+| GET | `/api/vehicles/catalogue?q=Swift&limit=5` | Vehicle catalogue suggestions. |
+| GET | `/api/vehicles/<id>/valuation` | Prices, comparable coverage and valuation details. |
+| GET | `/api/drivers`, `/api/drivers/<id>` | Driver profiles and assignments. |
+| GET | `/api/maintenance`, `/api/fuel` | Service and fuel records, optionally filtered by `vehicle_id`. |
+| GET | `/api/dataset/inspect` | Workbook contents and vehicle mapping candidates. |
+| POST | `/api/dataset/import` | Preview or import service history using `vehicle_mapping`, `dry_run` and `create_expense_records`. Preview is the default. |
+| GET | `/api/trips`, `/api/trips/<id>` | Trip list or details and related expenses. |
+| GET | `/api/trips/analytics` | Trip totals, categories and vehicle comparisons. |
+| GET | `/api/reports` | Ownership totals. Optional filters are `vehicle_id`, `start` and `end` using ISO dates. |
+| GET | `/api/ml/status` | Model availability, metrics and limitations. |
+| GET | `/api/chat/vehicles` | Vehicle choices and fuel units. |
+| POST | `/api/chat` | Interpret a message and return text, choices, actions or a table. |
+| POST | `/api/chat/trip-preview` | Validate odometer inputs and preview fuel cost before saving. |
+
+### PowerShell examples
+
+With the server running, open another PowerShell window.
+
+```powershell
+$base = "http://127.0.0.1:5000"
+Invoke-RestMethod "$base/api/dashboard"
+Invoke-RestMethod "$base/api/reports?start=2026-01-01&end=2026-12-31"
+$body = @{ message = "Show overdue service" } | ConvertTo-Json
+Invoke-RestMethod "$base/api/chat" -Method Post -ContentType "application/json" -Body $body
+```
+
+## Testing
+
+Run the full suite or just the assistant tests from the repository root.
+
+```powershell
+.\.venv312\Scripts\python.exe -X utf8 -m unittest discover -s tests
+.\.venv312\Scripts\python.exe -X utf8 -m unittest discover -s tests -p "test_assistant.py"
+```
+
+Coverage includes driver assignments and uploads, vehicle validation, health scoring, valuation, Excel and CSV imports, trip accounting, expense deduplication, mixed energy units, report filters, demo data safeguards and repeated form submissions.
+
+## Troubleshooting
+
+| Symptom | What to check |
+| --- | --- |
+| Python cannot find `run.py` | Run `Get-Location` and `Test-Path .\run.py`. Change to the repository root. |
+| `py -3.12` is unavailable | Install Python 3.12 with the Windows launcher or use the full path to a Python 3.12 executable to create the environment. |
+| The environment points to a missing Python installation | Create a fresh virtual environment with Python 3.12 and install the dependencies from `requirements.txt`. |
+| A module is missing | Run `.\.venv312\Scripts\python.exe -m pip install -r requirements.txt` from the project root. |
+| Port 5000 is occupied | Stop the previous server with Ctrl+C, or run `.\.venv312\Scripts\python.exe -m flask --app run:app run --port 5001` and open port 5001. |
+| Dashboard is empty | Register a vehicle or use the isolated demo. Check which database the current terminal selects. |
+| Charts are blank | Check access to the Chart.js CDN and refresh the page. |
+| scikit-learn reports `InconsistentVersionWarning` | The bundled resale estimator was saved with 1.9.1 and the requirements pin 1.5.2. To use a model built with your installed version, back up the saved artifact, run `.\.venv312\Scripts\python.exe -X utf8 -m ml.train_indian_resale`, then restart the app. |
+| Trip cost or cost/km is unavailable | Check the odometer difference, fuel history and actual fuel inputs. |
+| Market comparisons are missing | Check the model, year and fuel type against the historical dataset's coverage. |
+
+## Scope and limitations
+
+- CAR OS is a local, single-user development application. It has no account login or per-user access controls.
+- Trips rely on manual odometer entries. OBD data comes from manual snapshots and uploaded files. Live GPS and hardware streaming are outside the current implementation.
+- CarDekho coverage ends with model year 2020. Newer vehicles and electric models may have limited or missing comparable listings. The displayed prices are estimates.
+- Health scores, reminders and ownership recommendations depend on the completeness of the records. A qualified mechanic should assess reported faults before repair decisions.
+- The assistant supports a defined set of local commands. Rephrase unsupported requests using the examples above.
