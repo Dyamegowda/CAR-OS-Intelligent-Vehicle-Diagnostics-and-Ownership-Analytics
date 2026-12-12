@@ -8,9 +8,12 @@ import os
 # Ensure current directory is on python path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from app import create_app
+import app as application
 
-app = create_app(os.environ.get("FLASK_ENV", "development"))
+# Reuse the isolated demo instance when app.py has already created it.
+app = getattr(application, "app", None) or application.create_app(
+    os.environ.get("FLASK_ENV", "development")
+)
 
 if __name__ == "__main__":
     print("=" * 65)
