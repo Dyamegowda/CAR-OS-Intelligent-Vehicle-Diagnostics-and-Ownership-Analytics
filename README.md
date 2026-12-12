@@ -1,5 +1,5 @@
 
-*The LIVE APP : https://car-os-intelligent-vehicle-diagnost-mu.vercel.app/vehicles *
+*The LIVE APP : https://car-os-intelligent-vehicle-diagnost-mu.vercel.app/ *
 
 # CAR OS – Intelligent Vehicle Diagnostics and Ownership Analytics
 
