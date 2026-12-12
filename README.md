@@ -424,3 +424,5 @@ python -m unittest tests\test_valuation_system.py
 - **Synthetic Demonstration ML Models**: `health_classifier.pkl`, `resale_regressor.pkl`, and `fuel_efficiency_regressor.pkl` are trained on 800 synthetic vehicles (`ml/train_models.py`) and are exposed solely for ML pipeline demonstration (`R² = 0.018` on the synthetic fuel model).
 - **Rule-Based Health & Decision Heuristics**: The `0–100` health score and **Maintain–Repair–Sell** recommendations are transparent heuristic aids using configurable thresholds, not certified mechanical inspections or financial advice.
 - **Manual Odometer Trip Scope & Single-User Local Deployment**: Trip Management requires manual odometer and time entry (no GPS route recording), and the application ships without user authentication/multi-tenant access control (intended for local academic/demonstration use via Flask development server).
+#   z e r o t o o n e  
+ 
