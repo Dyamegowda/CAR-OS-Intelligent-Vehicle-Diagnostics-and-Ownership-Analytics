@@ -71,6 +71,9 @@ class Vehicle(db.Model):
         "Trip", backref="vehicle", lazy="dynamic", cascade="all, delete-orphan",
         order_by="desc(Trip.trip_date), desc(Trip.created_at)"
     )
+    drivers = db.relationship(
+        "Driver", backref="vehicle", lazy="dynamic"
+    )
 
     @property
     def latest_obd(self):
@@ -517,6 +520,52 @@ class TripExpense(db.Model):
         }
 
 
+class Driver(db.Model):
+    __tablename__ = "drivers"
+
+    id = db.Column(db.Integer, primary_key=True)
+    name = db.Column(db.String(150), nullable=False, index=True)
+    age = db.Column(db.Integer, nullable=False)
+    address = db.Column(db.Text, nullable=False)
+    gender = db.Column(db.String(30), nullable=False)  # Male | Female | Other
+    license_copy_filename = db.Column(db.String(255), nullable=True)
+    license_copy_original_name = db.Column(db.String(255), nullable=True)
+    license_copy_mime = db.Column(db.String(100), nullable=True)
+    vehicle_id = db.Column(db.Integer, db.ForeignKey("vehicles.id", ondelete="SET NULL"), nullable=True, index=True)
+    created_at = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+
+    @property
+    def has_license_copy(self) -> bool:
+        return bool(self.license_copy_filename)
+
+    @property
+    def is_license_image(self) -> bool:
+        return bool(self.license_copy_mime and self.license_copy_mime.startswith("image/"))
+
+    @property
+    def is_license_pdf(self) -> bool:
+        return self.license_copy_mime == "application/pdf"
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "age": self.age,
+            "address": self.address,
+            "gender": self.gender,
+            "has_license_copy": self.has_license_copy,
+            "license_copy_original_name": self.license_copy_original_name,
+            "license_copy_mime": self.license_copy_mime,
+            "vehicle_id": self.vehicle_id,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
 def apply_sqlite_migrations(engine):
     """
     Safely and non-destructively inspects and migrates existing SQLite tables.
@@ -575,6 +624,16 @@ def apply_sqlite_migrations(engine):
                     if gps_col in trip_columns:
                         conn.execute(sqlalchemy.text(f"ALTER TABLE trips DROP COLUMN {gps_col};"))
                 conn.commit()
+        if "drivers" in table_names:
+            driver_columns = [c["name"] for c in inspector.get_columns("drivers")]
+            with engine.connect() as conn:
+                if "vehicle_id" not in driver_columns:
+                    conn.execute(sqlalchemy.text("ALTER TABLE drivers ADD COLUMN vehicle_id INTEGER;"))
+                if "license_copy_original_name" not in driver_columns:
+                    conn.execute(sqlalchemy.text("ALTER TABLE drivers ADD COLUMN license_copy_original_name VARCHAR(255);"))
+                if "license_copy_mime" not in driver_columns:
+                    conn.execute(sqlalchemy.text("ALTER TABLE drivers ADD COLUMN license_copy_mime VARCHAR(100);"))
+                conn.commit()
     except Exception:
         # If in-memory or already locked, pass gracefully
         pass
@@ -588,3 +647,4 @@ Index("idx_obd_vehicle_timestamp", OBDRecord.vehicle_id, OBDRecord.timestamp)
 Index("idx_valuation_vehicle_date", ValuationRecord.vehicle_id, ValuationRecord.valuation_date)
 Index("idx_trip_vehicle_date", Trip.vehicle_id, Trip.trip_date)
 Index("idx_trip_expense_trip", TripExpense.trip_id)
+Index("idx_driver_name", Driver.name)

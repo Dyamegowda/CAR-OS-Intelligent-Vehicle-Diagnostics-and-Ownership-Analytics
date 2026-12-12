@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Add Driver Details{% endblock %}
+{% block page_title %}Add Driver Details{% endblock %}
+{% block page_subtitle %}Register a driver profile and upload driving license copy{% endblock %}
+{% block header_actions %}
+<a href="{{ url_for('drivers.list_drivers') }}" class="btn btn-secondary btn-sm">← Back to Drivers</a>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:860px;">
+  <div class="card-header">
+    <div class="card-title">🪪 New Driver Profile</div>
+  </div>
+
+  <form method="POST" action="{{ url_for('drivers.add_driver', vehicle_id=return_vehicle_id) }}" enctype="multipart/form-data" novalidate>
+    {% set driver = None %}
+    {% include "_driver_form.html" %}
+
+    <div class="form-actions" style="margin-top:20px;">
+      <button type="submit" class="btn btn-primary">✓ Save Driver Details</button>
+      <a href="{{ url_for('vehicles.vehicle_detail', vehicle_id=return_vehicle_id) if return_vehicle_id else url_for('drivers.list_drivers') }}" class="btn btn-secondary">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

@@ -47,6 +47,7 @@ from models import (
     ValuationRecord,
     Trip,
     TripExpense,
+    Driver,
 )
 from services.health_service import calculate_health_score
 from services.valuation_service import calculate_resale_value
@@ -926,6 +927,7 @@ def execute_reset_and_seeding(app, apply_changes: bool = False):
         try:
             # Step A: Delete child records in safe dependency order
             print("\nPurging old operational records (FK-safe order)...")
+            Driver.query.update({"vehicle_id": None})
             deleted_counts = {}
             for table_name in OPERATIONAL_TABLES_CLEANUP_ORDER:
                 model_class = {

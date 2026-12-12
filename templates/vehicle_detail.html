@@ -196,6 +196,26 @@
 
 </div>
 
+<section class="card" aria-labelledby="car-drivers-heading">
+  <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+    <h2 class="card-title" id="car-drivers-heading">Drivers</h2>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <a href="{{ url_for('drivers.assign_driver', vehicle_id=vehicle.id) }}" class="btn btn-secondary btn-sm">Assign Existing Driver</a>
+      <a href="{{ url_for('drivers.add_driver', vehicle_id=vehicle.id) }}" class="btn btn-primary btn-sm">Add New Driver</a>
+    </div>
+  </div>
+  {% for driver in assigned_drivers %}
+    <div class="factor-row">
+      <a href="{{ url_for('drivers.driver_detail', driver_id=driver.id) }}">{{ driver.name }}</a>
+      <form method="post" action="{{ url_for('drivers.unassign_driver', vehicle_id=vehicle.id, driver_id=driver.id) }}">
+        <button type="submit" class="btn btn-secondary btn-sm" aria-label="Unassign {{ driver.name }}">Unassign</button>
+      </form>
+    </div>
+  {% else %}
+    <p class="text-muted">No drivers assigned to this car.</p>
+  {% endfor %}
+</section>
+
 <!-- ── Upcoming Maintenance ─────────────────────────────────── -->
 {% if upcoming %}
 <div class="card">

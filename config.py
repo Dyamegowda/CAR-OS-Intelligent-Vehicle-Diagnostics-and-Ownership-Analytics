@@ -1,4 +1,5 @@
 import os
+import tempfile
 
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
@@ -15,6 +16,8 @@ class Config:
         "connect_args": {"check_same_thread": False},
     }
     ML_MODELS_DIR = os.path.join(BASE_DIR, "ml", "saved_models")
+    DRIVER_LICENSE_UPLOAD_FOLDER = os.path.join(BASE_DIR, "instance", "uploads", "driver_licenses")
+    MAX_DRIVER_LICENSE_BYTES = 5 * 1024 * 1024  # 5 MB
 
 
 class DevelopmentConfig(Config):
@@ -25,6 +28,7 @@ class TestingConfig(Config):
     TESTING = True
     SQLALCHEMY_DATABASE_URI = "sqlite:///:memory:"
     WTF_CSRF_ENABLED = False
+    DRIVER_LICENSE_UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "caros_test_driver_licenses")
 
 
 class ProductionConfig(Config):

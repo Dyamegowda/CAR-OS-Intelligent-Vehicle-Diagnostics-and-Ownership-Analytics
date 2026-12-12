@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}{{ driver.name }} – Driver Details{% endblock %}
+{% block page_title %}{{ driver.name }}{% endblock %}
+{% block page_subtitle %}{{ driver.age }} years · {{ driver.gender }}{% if driver.vehicle %} · Assigned to {{ driver.vehicle.registration_number }}{% endif %}{% endblock %}
+
+{% block header_actions %}
+<div style="display:flex;gap:8px;flex-wrap:wrap;">
+  <a href="{{ url_for('drivers.edit_driver', driver_id=driver.id) }}" class="btn btn-secondary btn-sm">✏️ Edit</a>
+  <button type="button" class="btn btn-danger btn-sm"
+    data-form-id="del-detail-driver"
+    data-item-name="driver {{ driver.name }}"
+    onclick="openDeleteModal(this.dataset.formId, this.dataset.itemName)">
+    Delete
+  </button>
+  <form id="del-detail-driver" action="{{ url_for('drivers.delete_driver', driver_id=driver.id) }}" method="POST" style="display:none;"></form>
+  <a href="{{ url_for('drivers.list_drivers') }}" class="btn btn-secondary btn-sm">← Back to Drivers</a>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2" style="align-items:start;">
+
+  <!-- ── Driver Profile Card ─────────────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🪪 Driver Information</div>
+      <span class="badge badge-info">{{ driver.gender }}</span>
+    </div>
+
+    <div class="factor-row">
+      <span class="factor-label">Name</span>
+      <span class="factor-value" style="font-family:Inter,sans-serif;">{{ driver.name }}</span>
+    </div>
+    <div class="factor-row">
+      <span class="factor-label">Age</span>
+      <span class="factor-value">{{ driver.age }} years</span>
+    </div>
+    <div class="factor-row">
+      <span class="factor-label">Gender</span>
+      <span class="factor-value">{{ driver.gender }}</span>
+    </div>
+    <div class="factor-row" style="align-items:flex-start;">
+      <span class="factor-label">Address</span>
+      <span class="factor-value" style="font-family:Inter,sans-serif;text-align:right;max-width:65%;white-space:pre-line;">{{ driver.address }}</span>
+    </div>
+    <div class="factor-row">
+      <span class="factor-label">Assigned Vehicle</span>
+      <span class="factor-value">
+        {% if driver.vehicle %}
+        <a href="{{ url_for('vehicles.vehicle_detail', vehicle_id=driver.vehicle.id) }}" style="color:var(--teal);text-decoration:none;">
+          {{ driver.vehicle.registration_number }} ({{ driver.vehicle.make }} {{ driver.vehicle.model }})
+        </a>
+        {% else %}
+        <span class="text-muted">Unassigned</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="factor-row">
+      <span class="factor-label">License Copy</span>
+      <span class="factor-value">
+        {% if driver.has_license_copy %}
+        <span class="badge badge-healthy">Uploaded</span>
+        {% else %}
+        <span class="badge badge-attention">Not Uploaded</span>
+        {% endif %}
+      </span>
+    </div>
+    <div class="factor-row">
+      <span class="factor-label">Added On</span>
+      <span class="factor-value text-xs text-muted">{{ driver.created_at.strftime('%d %b %Y') if driver.created_at else '—' }}</span>
+    </div>
+  </div>
+
+  <!-- ── License Copy Preview Card ───────────────────────────────────── -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📄 Driving License Copy</div>
+      {% if driver.has_license_copy %}
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="{{ url_for('drivers.view_license', driver_id=driver.id) }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">Open</a>
+        <a href="{{ url_for('drivers.view_license', driver_id=driver.id, download=1) }}" class="btn btn-primary btn-sm">⬇ Download</a>
+      </div>
+      {% endif %}
+    </div>
+
+    {% if driver.has_license_copy %}
+      <div class="text-xs text-muted" style="margin-bottom:12px;">
+        File: <strong style="color:var(--text-primary);">{{ driver.license_copy_original_name or driver.license_copy_filename }}</strong>
+      </div>
+
+      {% if driver.is_license_image %}
+      <a href="{{ url_for('drivers.view_license', driver_id=driver.id) }}" target="_blank" rel="noopener" style="display:block;">
+        <img src="{{ url_for('drivers.view_license', driver_id=driver.id) }}"
+             alt="Driving License Copy for {{ driver.name }}"
+             style="width:100%;max-height:380px;object-fit:contain;border-radius:8px;border:1px solid var(--border);background:var(--bg-secondary);" />
+      </a>
+      {% elif driver.is_license_pdf %}
+      <iframe src="{{ url_for('drivers.view_license', driver_id=driver.id) }}"
+              title="Driving License PDF for {{ driver.name }}"
+              style="width:100%;height:380px;border:1px solid var(--border);border-radius:8px;background:var(--bg-secondary);"></iframe>
+      {% else %}
+      <div class="empty-state" style="padding:28px;">
+        <div class="empty-icon" style="font-size:36px;">📄</div>
+        <p>License file stored. Use Open or Download above to inspect.</p>
+      </div>
+      {% endif %}
+    {% else %}
+      <div class="empty-state" style="padding:36px;">
+        <div class="empty-icon" style="font-size:38px;">📄</div>
+        <h3>No license copy uploaded</h3>
+        <p>Upload a PNG, JPG, WEBP, or PDF copy of this driver's license.</p>
+        <a href="{{ url_for('drivers.edit_driver', driver_id=driver.id) }}" class="btn btn-primary btn-sm">＋ Upload License Copy</a>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

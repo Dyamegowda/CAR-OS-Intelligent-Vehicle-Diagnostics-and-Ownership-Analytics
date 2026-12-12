@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Driver Details{% endblock %}
+{% block page_title %}Driver Details{% endblock %}
+{% block page_subtitle %}Fleet driver profiles, contact addresses, and driving license records{% endblock %}
+
+{% block header_actions %}
+<a href="{{ url_for('drivers.add_driver') }}" class="btn btn-primary btn-sm">＋ Add Driver</a>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── Summary Metric Cards ──────────────────────────────────── -->
+<div class="metrics-grid" style="grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin-bottom:20px;">
+  <div class="metric-card teal">
+    <span class="metric-icon">🪪</span>
+    <div class="metric-value">{{ total_drivers }}</div>
+    <div class="metric-label">Total Drivers</div>
+  </div>
+
+  <div class="metric-card healthy">
+    <span class="metric-icon">✅</span>
+    <div class="metric-value">{{ with_license }}</div>
+    <div class="metric-label">License Copies Uploaded</div>
+  </div>
+
+  <div class="metric-card {% if missing_license > 0 %}attention{% endif %}">
+    <span class="metric-icon">📄</span>
+    <div class="metric-value">{{ missing_license }}</div>
+    <div class="metric-label">Missing License Copy</div>
+  </div>
+
+  <div class="metric-card">
+    <span class="metric-icon">🚘</span>
+    <div class="metric-value" style="color:var(--teal);">{{ assigned_count }}</div>
+    <div class="metric-label">Assigned to Vehicles</div>
+  </div>
+</div>
+
+<!-- ── Filters ──────────────────────────────────────────────── -->
+<form method="GET" action="{{ url_for('drivers.list_drivers') }}">
+  <div class="filters-bar">
+    <div class="form-group">
+      <label for="driver-search-input">Search</label>
+      <input type="text" id="driver-search-input" name="search" value="{{ search }}" placeholder="Driver name or address…" />
+    </div>
+    <div class="form-group">
+      <label for="gender-filter">Gender</label>
+      <select id="gender-filter" name="gender">
+        <option value="">All Genders</option>
+        {% for g in gender_options %}
+        <option value="{{ g }}" {% if gender_filter == g %}selected{% endif %}>{{ g }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="license-filter">License Copy</label>
+      <select id="license-filter" name="license_status">
+        <option value="">All Statuses</option>
+        <option value="uploaded" {% if license_filter == 'uploaded' %}selected{% endif %}>Uploaded</option>
+        <option value="missing"  {% if license_filter == 'missing'  %}selected{% endif %}>Not Uploaded</option>
+      </select>
+    </div>
+    <div style="display:flex;gap:8px;align-items:flex-end;">
+      <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+      <a href="{{ url_for('drivers.list_drivers') }}" class="btn btn-secondary btn-sm">Clear</a>
+    </div>
+  </div>
+</form>
+
+<!-- ── Drivers Table ────────────────────────────────────────── -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">🪪 Registered Drivers
+      <span class="badge badge-teal" style="margin-left:8px;">{{ drivers | length }}</span>
+    </div>
+  </div>
+
+  {% if drivers %}
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Gender</th>
+        <th>Address</th>
+        <th>Assigned Vehicle</th>
+        <th>License Copy</th>
+        <th>Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for d in drivers %}
+        <tr>
+          <td class="primary">
+            <a href="{{ url_for('drivers.driver_detail', driver_id=d.id) }}" style="color:var(--teal);text-decoration:none;font-weight:600;">
+              {{ d.name }}
+            </a>
+          </td>
+          <td>{{ d.age }} yrs</td>
+          <td><span class="badge badge-info">{{ d.gender }}</span></td>
+          <td class="text-sm" style="max-width:260px;white-space:normal;word-break:break-word;">{{ d.address }}</td>
+          <td class="text-sm">
+            {% if d.vehicle %}
+            <a href="{{ url_for('vehicles.vehicle_detail', vehicle_id=d.vehicle.id) }}" style="color:var(--teal);text-decoration:none;font-weight:600;">
+              {{ d.vehicle.registration_number }}
+            </a>
+            <div class="text-xs text-muted">{{ d.vehicle.make }} {{ d.vehicle.model }}</div>
+            {% else %}
+            <span class="text-muted">Unassigned</span>
+            {% endif %}
+          </td>
+          <td>
+            {% if d.has_license_copy %}
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+              <span class="badge badge-healthy">Uploaded</span>
+              <a href="{{ url_for('drivers.view_license', driver_id=d.id) }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">View</a>
+            </div>
+            {% else %}
+            <span class="badge badge-attention">Not Uploaded</span>
+            {% endif %}
+          </td>
+          <td>
+            <div style="display:flex;gap:6px;">
+              <a href="{{ url_for('drivers.driver_detail', driver_id=d.id) }}" class="btn btn-secondary btn-sm">View</a>
+              <a href="{{ url_for('drivers.edit_driver', driver_id=d.id) }}" class="btn btn-secondary btn-sm">Edit</a>
+              <button type="button" class="btn btn-danger btn-sm"
+                data-form-id="del-drv-{{ d.id }}"
+                data-item-name="driver {{ d.name }}"
+                onclick="openDeleteModal(this.dataset.formId, this.dataset.itemName)">
+                Delete
+              </button>
+              <form id="del-drv-{{ d.id }}" action="{{ url_for('drivers.delete_driver', driver_id=d.id) }}" method="POST" style="display:none;"></form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🪪</div>
+    <h3>No driver records found</h3>
+    <p>{% if search or gender_filter or license_filter %}Try clearing the filters.{% else %}Add your first driver with Name, Age, Address, Gender, and License Copy.{% endif %}</p>
+    <a href="{{ url_for('drivers.add_driver') }}" class="btn btn-primary">＋ Add Driver</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+<div class="form-grid">
+  <div class="form-group">
+    <label for="name">Driver Name <span class="req">*</span></label>
+    <input type="text" id="name" name="name" required maxlength="150"
+           value="{{ form_data.get('name', driver.name if driver else '') }}"
+           placeholder="e.g. Rajesh Kumar" />
+  </div>
+
+  <div class="form-group">
+    <label for="age">Age (Years) <span class="req">*</span></label>
+    <input type="number" id="age" name="age" min="18" max="100" step="1" required
+           value="{{ form_data.get('age', driver.age if driver else '') }}"
+           placeholder="e.g. 32" />
+    <span class="form-hint">Must be between 18 and 100 years.</span>
+  </div>
+
+  <div class="form-group">
+    <label for="gender">Gender <span class="req">*</span></label>
+    {% set selected_gender = form_data.get('gender', driver.gender if driver else '') %}
+    <select id="gender" name="gender" required>
+      <option value="">Select gender…</option>
+      {% for g in gender_options %}
+      <option value="{{ g }}" {% if selected_gender == g %}selected{% endif %}>{{ g }}</option>
+      {% endfor %}
+    </select>
+  </div>
+
+  <div class="form-group">
+    <label for="vehicle_id">Assigned Vehicle (Optional)</label>
+    {% set selected_veh = form_data.get('vehicle_id', driver.vehicle_id|string if driver and driver.vehicle_id else '') %}
+    <select id="vehicle_id" name="vehicle_id">
+      <option value="">Unassigned</option>
+      {% for v in vehicles %}
+      <option value="{{ v.id }}" {% if selected_veh|string == v.id|string %}selected{% endif %}>
+        {{ v.registration_number }} – {{ v.make }} {{ v.model }}
+      </option>
+      {% endfor %}
+    </select>
+    <span class="form-hint">Optional link to a registered vehicle in the fleet.</span>
+  </div>
+</div>
+
+<div class="form-group" style="margin-top:16px;">
+  <label for="address">Address <span class="req">*</span></label>
+  <textarea id="address" name="address" rows="3" required maxlength="1000"
+            placeholder="Full residential address, city, state, PIN code…">{{ form_data.get('address', driver.address if driver else '') }}</textarea>
+</div>
+
+<div class="form-group" style="margin-top:16px;background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:var(--radius-sm);padding:16px;">
+  <label for="license_copy" style="font-weight:600;margin-bottom:4px;">Driving License Copy</label>
+  <input type="file" id="license_copy" name="license_copy" accept=".png,.jpg,.jpeg,.webp,.pdf" />
+  <span class="form-hint">Accepted formats: PNG, JPG, JPEG, WEBP, or PDF (max 5 MB).</span>
+
+  {% if driver and driver.has_license_copy %}
+  <div style="margin-top:12px;padding:10px 12px;background:var(--bg-secondary);border:1px solid var(--border);border-radius:var(--radius-sm);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+    <div>
+      <span class="badge badge-healthy">Current File</span>
+      <span class="text-sm" style="margin-left:8px;">{{ driver.license_copy_original_name or 'License Copy' }}</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+      <a href="{{ url_for('drivers.view_license', driver_id=driver.id) }}" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">View Current</a>
+      <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--critical);cursor:pointer;margin:0;">
+        <input type="checkbox" name="remove_license" style="width:auto;" />
+        <span>Remove current copy</span>
+      </label>
+    </div>
+  </div>
+  {% endif %}
+
+  <div id="license-preview-box" style="display:none;margin-top:12px;padding:12px;background:var(--bg-secondary);border:1px solid var(--border-accent);border-radius:var(--radius-sm);">
+    <div class="text-xs text-muted" style="margin-bottom:8px;">Selected License Preview: <strong id="license-preview-name" style="color:var(--text-primary);"></strong></div>
+    <img id="license-preview-img" alt="License preview" style="display:none;max-width:100%;max-height:240px;border-radius:6px;border:1px solid var(--border);" />
+    <div id="license-preview-pdf" class="text-sm" style="display:none;color:var(--teal);">📄 PDF document ready to upload.</div>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const input = document.getElementById("license_copy");
+  const box = document.getElementById("license-preview-box");
+  const nameEl = document.getElementById("license-preview-name");
+  const imgEl = document.getElementById("license-preview-img");
+  const pdfEl = document.getElementById("license-preview-pdf");
+  if (!input) return;
+
+  input.addEventListener("change", function () {
+    const file = input.files && input.files[0];
+    if (!file) {
+      box.style.display = "none";
+      imgEl.style.display = "none";
+      imgEl.removeAttribute("src");
+      pdfEl.style.display = "none";
+      return;
+    }
+    nameEl.textContent = file.name;
+    box.style.display = "block";
+    if (file.type && file.type.startsWith("image/")) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        imgEl.src = e.target.result;
+        imgEl.style.display = "block";
+        pdfEl.style.display = "none";
+      };
+      reader.readAsDataURL(file);
+    } else {
+      imgEl.style.display = "none";
+      imgEl.removeAttribute("src");
+      pdfEl.style.display = "block";
+    }
+  });
+});
+</script>

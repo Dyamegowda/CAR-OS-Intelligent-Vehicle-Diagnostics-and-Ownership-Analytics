@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 import json
 import re
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for, flash
-from models import db, Vehicle, OBDRecord
+from models import db, Vehicle, OBDRecord, Driver
 from services.health_service import calculate_health_score
 from services.valuation_service import calculate_resale_value
 from services.obd_service import validate_obd_data, analyze_obd_record
@@ -316,6 +316,7 @@ def vehicle_detail(vehicle_id):
 
     expense_records = list(vehicle.expense_records.order_by("date").all())
     total_expenses = sum(e.amount for e in expense_records)
+    assigned_drivers = list(vehicle.drivers.order_by(Driver.name).all())
 
     return render_template(
         "vehicle_detail.html",
@@ -329,6 +330,7 @@ def vehicle_detail(vehicle_id):
         scheduled_budget=scheduled_budget,
         expense_records=expense_records,
         total_expenses=total_expenses,
+        assigned_drivers=assigned_drivers,
         latest_obd=latest_obd,
         obd_analysis=obd_analysis,
         health_disclaimer=HEALTH_DISCLAIMER,
@@ -377,6 +379,7 @@ def delete_vehicle(vehicle_id):
     vehicle = Vehicle.query.get_or_404(vehicle_id)
     reg = vehicle.registration_number
     try:
+        Driver.query.filter_by(vehicle_id=vehicle.id).update({"vehicle_id": None})
         db.session.delete(vehicle)
         db.session.commit()
         flash(f"Vehicle {reg} deleted successfully.", "success")
