@@ -29,6 +29,8 @@ def create_app(config_name: str = "default") -> Flask:
     from routes.trip_routes import trip_bp
     from routes.driver_routes import driver_bp
 
+    from routes.assistant import assistant_bp
+    app.register_blueprint(assistant_bp)
     app.register_blueprint(vehicle_bp)
     app.register_blueprint(maintenance_bp)
     app.register_blueprint(fuel_bp)

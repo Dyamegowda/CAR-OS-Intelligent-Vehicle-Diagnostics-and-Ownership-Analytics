@@ -1,0 +1,51 @@
+#ask-car {
+  position:fixed;
+  right:20px;
+  bottom:18px;
+  z-index:90;
+  display:grid;
+  place-items:center;
+  width:60px;
+  height:60px;
+  padding:0;
+  border:2px solid white;
+  border-radius:50%;
+  color:var(--text-primary);
+  background:linear-gradient(145deg,#fff0de,#f5a78d);
+  box-shadow:0 5px 16px #713b2433;
+  font-size:32px;
+  line-height:1;
+}
+#ask-car:hover,#ask-car:focus-visible {box-shadow:0 0 0 4px #f0ac9160,0 6px 24px #0008}
+#ask-car,#chat-title {cursor:grab;touch-action:none;user-select:none;-webkit-touch-callout:none}
+#ask-car:active,#chat-title:active {cursor:grabbing}
+#ask-car span {pointer-events:none}
+#chat-title {flex:1;padding:6px 0}
+#chat-title::before {content:"⠿";color:var(--teal);margin-right:8px}
+#car-chat,#car-review {background:var(--bg-card);color:var(--text-primary);border:1px solid var(--border-light);border-radius:18px;padding:18px;width:min(410px,96vw);max-height:92dvh;box-shadow:0 18px 64px #39261733}
+#car-chat {position:fixed;inset:auto;margin:0;height:min(640px,92dvh);max-width:calc(100vw - 16px)}
+#car-chat[open] {display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:12px}
+#car-review {margin:auto}
+#car-chat::backdrop,#car-review::backdrop {background:#02081780}
+.chat-head,#chat-form,#car-review form,.report-filters {display:flex;align-items:center;gap:8px}
+.chat-head strong {margin-right:auto}
+#car-chat button:not(.btn) {background:transparent;color:var(--teal);border:1px solid var(--border-light);border-radius:12px;padding:6px 10px;cursor:pointer;font:inherit;font-size:13px}
+#car-chat button:not(.btn):hover {background:var(--teal-glow)}
+#chat-message,#chat-vehicle {width:100%;min-width:0;background:var(--bg-input);color:inherit;border:1px solid var(--border-light);border-radius:10px;padding:10px}
+#chat-log,#review-data {overflow:auto;overflow-wrap:anywhere;font-size:14px;line-height:1.55}
+#chat-log article {background:var(--bg-secondary);border-radius:12px;padding:12px;margin-bottom:10px;white-space:pre-line}
+#chat-log article.user {background:var(--teal-glow);width:fit-content;margin-left:auto;max-width:90%}
+#chat-prompts,.chat-actions {display:flex;gap:6px;flex-wrap:wrap}
+.chat-actions {margin-top:8px}
+#chat-log table {min-width:0;width:100%;font-size:12px}
+#chat-log :is(td,th) {padding:6px 3px;white-space:normal}
+#review-data {white-space:pre-line;max-height:60dvh;margin:16px 0}
+.report-filters {padding:16px;margin-bottom:16px;flex-wrap:wrap;align-items:end}
+.report-filters label {flex:1;min-width:145px}
+.cost-bar {display:grid;grid-template-columns:1fr 2fr 1fr;gap:10px;margin-top:12px;align-items:center;color:var(--text-primary)}
+.cost-bar meter {width:100%;height:20px}
+.metric-card[href] {text-decoration:none;color:inherit}
+#main-content {padding-bottom:85px}
+@media(max-width:600px){#car-chat {width:96vw;padding:12px}.cost-bar {font-size:12px}form[action$="/expenses/add"] {grid-template-columns:1fr!important}}
+
+tr:target {background:var(--teal-glow);scroll-margin-top:90px}

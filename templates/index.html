@@ -1,78 +1,54 @@
 {% extends "base.html" %}
 {% block title %}Overview – Dashboard{% endblock %}
 {% block page_title %}Fleet Overview{% endblock %}
-{% block page_subtitle %}Real-time vehicle analytics dashboard{% endblock %}
+{% block page_subtitle %}Vehicle health, running costs and upcoming service{% endblock %}
 
 {% block content %}
+<section class="priority" aria-label="Fleet actions">
+  <a href="/maintenance?due=1">
+    <b aria-hidden="true">⚑</b>
+    <span>Service reminders<small>{{ reminder_count }} upcoming or overdue</small></span>
+    <i aria-hidden="true">›</i>
+  </a>
+  <a href="/vehicles?status=Critical">
+    <b aria-hidden="true">!</b>
+    <span>Critical vehicles<small>{{ critical }} requiring review</small></span>
+    <i aria-hidden="true">›</i>
+  </a>
+</section>
 
-<!-- ── Metric Cards ─────────────────────────────────────────── -->
-<div class="metrics-grid">
-  <div class="metric-card teal">
-    <span class="metric-icon">🚘</span>
-    <div class="metric-value">{{ total_vehicles }}</div>
-    <div class="metric-label">Total Vehicles</div>
-  </div>
-
-  <div class="metric-card">
-    <span class="metric-icon">❤️</span>
-    <div class="metric-value" style="color:var(--teal)">{{ avg_health }}<span style="font-size:16px;color:var(--text-muted)">/100</span></div>
-    <div class="metric-label">Avg Fleet Health</div>
-  </div>
-
-  <div class="metric-card healthy">
-    <span class="metric-icon">✅</span>
-    <div class="metric-value">{{ healthy }}</div>
-    <div class="metric-label">Healthy Vehicles</div>
-  </div>
-
-  <div class="metric-card attention">
-    <span class="metric-icon">⚠️</span>
-    <div class="metric-value">{{ attention }}</div>
-    <div class="metric-label">Needs Attention</div>
-  </div>
-
-  <div class="metric-card critical">
-    <span class="metric-icon">🔴</span>
-    <div class="metric-value">{{ critical }}</div>
-    <div class="metric-label">Critical</div>
-  </div>
-
-  <div class="metric-card">
-    <span class="metric-icon">💰</span>
-    <div class="metric-value" style="font-size:20px;color:var(--teal)">{{ total_resale | inr }}</div>
-    <div class="metric-label">Fleet Resale Value</div>
-  </div>
-
-  <div class="metric-card">
-    <span class="metric-icon">💸</span>
-    <div class="metric-value" style="font-size:20px;color:var(--attention)">{{ total_expenses | inr }}</div>
-    <div class="metric-label">Total Expenses</div>
-  </div>
-
-  <div class="metric-card">
-    <span class="metric-icon">🔔</span>
-    <div class="metric-value" style="color:{% if all_upcoming|length > 0 %}var(--attention){% else %}var(--text-muted){% endif %}">
-      {{ all_upcoming | length }}
-    </div>
-    <div class="metric-label">Upcoming / Overdue</div>
-  </div>
-</div>
-
-<!-- ── Charts Row ───────────────────────────────────────────── -->
-<div class="grid-2" style="margin-bottom:20px;">
+<section class="fleet-stats" aria-label="Fleet totals">
+  {% for label, value, path in [
+      ('Total vehicles', total_vehicles, '/vehicles'),
+      ('Average health', (avg_health|round2 ~ ' / 100') if total_vehicles else '—', '/vehicles'),
+      ('Total expenses', total_expenses|inr, '/expenses'),
+      ('Fleet resale value', total_resale|inr, '/valuation')] %}
+  <a href="{{ path }}">
+    <span>{{ label }}</span>
+    <strong>{{ value }}</strong>
+    <i aria-hidden="true">↗</i>
+  </a>
+  {% endfor %}
+</section>
+<div class="grid-2 overview-row">
 
   <div class="card">
     <div class="card-header">
-      <div class="card-title">📊 Fleet Health Distribution</div>
+      <div class="card-title">Fleet Health Distribution</div>
     </div>
     <div class="chart-container">
-      <canvas id="healthChart"></canvas>
+      <canvas id="healthChart" aria-label="Fleet health distribution"></canvas>
+    </div>
+    <div class="health-links">
+      <a class="badge badge-healthy" href="/vehicles?status=Healthy">{{ healthy }} Healthy</a>
+      <a class="badge badge-attention" href="/vehicles?status=Attention">{{ attention }} Attention</a>
+      <a class="badge badge-critical" href="/vehicles?status=Critical">{{ critical }} Critical</a>
     </div>
   </div>
 
   <div class="card">
     <div class="card-header">
-      <div class="card-title">💸 Monthly Expenses</div>
+      <div class="card-title">Monthly Expenses</div>
       <span class="text-sm text-muted">Last 6 months</span>
     </div>
     <div class="chart-container">
@@ -82,11 +58,11 @@
 
 </div>
 
-<div class="grid-2" style="margin-bottom:20px;">
+<div class="grid-2 overview-row">
 
   <div class="card">
     <div class="card-header">
-      <div class="card-title">🔧 Maintenance by Category</div>
+      <div class="card-title">Maintenance by Category</div>
     </div>
     <div class="chart-container">
       <canvas id="categoryChart"></canvas>
@@ -95,8 +71,8 @@
 
   <div class="card">
     <div class="card-header">
-      <div class="card-title">🔔 Upcoming / Overdue Maintenance</div>
-      <a href="{{ url_for('maintenance.list_maintenance') }}" class="btn btn-secondary btn-sm">View All</a>
+      <div class="card-title">Upcoming / Overdue Maintenance</div>
+      <a href="{{ url_for('maintenance.list_maintenance', due=1) }}" class="btn btn-secondary btn-sm">View All</a>
     </div>
 
     {% if all_upcoming %}
@@ -141,7 +117,7 @@
 <!-- ── Recent Vehicles ──────────────────────────────────────── -->
 <div class="card">
   <div class="card-header">
-    <div class="card-title">🚘 Recent Vehicles</div>
+    <div class="card-title">Recent Vehicles</div>
     <a href="{{ url_for('vehicles.list_vehicles') }}" class="btn btn-secondary btn-sm">View All</a>
   </div>
 
@@ -185,7 +161,7 @@
           <td class="text-xs text-muted">
             {{ v.original_showroom_price | inr if v.original_showroom_price else '—' }}
           </td>
-          <td class="text-xs" style="color:#00cfff;">
+          <td class="text-xs" style="color:var(--cyan);">
             {{ v.current_market_price | inr if v.current_market_price else '—' }}
           </td>
           <td class="text-mono" style="color:var(--teal);font-weight:600;">

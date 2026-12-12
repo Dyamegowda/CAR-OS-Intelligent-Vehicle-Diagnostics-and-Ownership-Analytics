@@ -88,11 +88,31 @@ document.addEventListener('DOMContentLoaded', function () {
   navLinks.forEach(function (link) {
     const path = link.dataset.path;
     if (path && (currentPath === path || currentPath.startsWith(path + '/') ||
-        (path === '/dashboard' && currentPath === ''))) {
+        (path === '/dashboard' && currentPath === '/'))) {
       link.classList.add('active');
+      link.setAttribute('aria-current', 'page');
     }
   });
 });
 
 // ── Tooltip (title attribute fallback) ───────────────────────
 // Uses native title attribute for now; upgrade to custom tooltips later
+
+const menuButton = document.querySelector('.menu-toggle');
+const navigation = document.getElementById('navigation');
+const insights = document.querySelector('.more-links');
+
+function setMenu(open) {
+  navigation.classList.toggle('expanded', open);
+  menuButton.setAttribute('aria-expanded', String(open));
+  if (!open) insights.open = false;
+}
+
+menuButton.addEventListener('click', () => setMenu(!navigation.classList.contains('expanded')));
+document.addEventListener('click', event => {
+  if (!event.target.closest('.workspace-nav')) setMenu(false);
+  else if (!insights.contains(event.target)) insights.open = false;
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape') setMenu(false);
+});

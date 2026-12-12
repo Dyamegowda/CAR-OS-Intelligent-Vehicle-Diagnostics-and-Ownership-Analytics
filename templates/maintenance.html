@@ -9,6 +9,8 @@
 {% endblock %}
 
 {% block content %}
+{% if request.args.get('due') %}<a class="btn btn-secondary" href="/maintenance">Show all records</a>{% endif %}
+<button class="btn btn-secondary" data-ask="Show overdue service">Review overdue service</button>
 
 <!-- ── Summary Metrics Bar ─────────────────────────────────────────── -->
 <div class="metrics-grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:20px;">
@@ -100,7 +102,7 @@
         {% set r = item.record %}
         {% set rem = item.reminder %}
         {% set v = item.vehicle %}
-        <tr>
+        <tr id="record-{{ r.id }}">
           <td>{{ r.service_date }}</td>
           <td>
             {% if v %}

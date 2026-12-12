@@ -42,6 +42,18 @@ def classify_maintenance_status(service_date, next_service_date, next_service_od
     }
 
 
+def active_service_records(records):
+    """A completed service replaces older reminders for the same component."""
+    completed = set()
+    for record in sorted(records, key=lambda r: (r.service_date, r.id or 0), reverse=True):
+        key = (record.vehicle_id, record.service_category, record.component_name.strip().casefold())
+        if record.status == "Cancelled" or key in completed:
+            continue
+        if record.status == "Completed":
+            completed.add(key)
+        yield record
+
+
 def get_upcoming_maintenance(vehicle_id, maintenance_records, current_odometer, obd_record=None):
     """
     Return list of upcoming/overdue maintenance items for a vehicle.
@@ -49,7 +61,7 @@ def get_upcoming_maintenance(vehicle_id, maintenance_records, current_odometer, 
     """
     results = []
     today = date.today()
-    for record in maintenance_records:
+    for record in active_service_records(maintenance_records):
         info = classify_maintenance_status(
             record.service_date,
             record.next_service_date,

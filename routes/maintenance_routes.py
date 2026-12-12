@@ -4,7 +4,7 @@ Maintenance routes: CRUD for maintenance records and reminders.
 from datetime import date
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for, flash
 from models import db, Vehicle, MaintenanceRecord
-from services.maintenance_service import classify_maintenance_status
+from services.maintenance_service import active_service_records, classify_maintenance_status
 
 maintenance_bp = Blueprint("maintenance", __name__)
 
@@ -38,12 +38,22 @@ def list_maintenance():
 
     # Attach reminder info
     enriched = []
+    history = records
+    if status_filter:
+        history = MaintenanceRecord.query.filter(
+            MaintenanceRecord.vehicle_id.in_({r.vehicle_id for r in records})
+        ).all()
+    active = {r.id for r in active_service_records(history)}
     for r in records:
         vehicle = Vehicle.query.get(r.vehicle_id)
         reminder = classify_maintenance_status(
             r.service_date, r.next_service_date, r.next_service_odometer,
             vehicle.odometer_km if vehicle else 0,
         )
+        if r.id not in active:
+            reminder.update(status="OK", reasons=[])
+        if request.args.get("due") == "1" and reminder["status"] == "OK":
+            continue
         enriched.append({"record": r, "reminder": reminder, "vehicle": vehicle})
 
     # Upcoming scheduled service budgets for vehicles
@@ -55,6 +65,8 @@ def list_maintenance():
             b["vehicle"] = v
             fleet_scheduled_budgets.append(b)
 
+    if request.args.get("due") == "1":
+        records = [item["record"] for item in enriched]
     total_recorded_cost = sum(r.cost for r in records)
     completed_count = sum(1 for r in records if r.status == "Completed")
     pending_count = sum(1 for r in records if r.status == "Pending")
@@ -155,7 +167,7 @@ def add_maintenance():
         try:
             db.session.commit()
             flash("Maintenance record added.", "success")
-            return redirect(url_for("maintenance.list_maintenance", vehicle_id=vehicle_id))
+            return redirect(url_for("maintenance.list_maintenance", vehicle_id=vehicle_id, _anchor=f"record-{record.id}" if request.form.get("_submission") else None))
         except Exception as e:
             db.session.rollback()
             flash(f"Database error: {str(e)}", "error")

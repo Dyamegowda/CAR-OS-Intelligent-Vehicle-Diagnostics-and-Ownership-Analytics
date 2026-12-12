@@ -17,76 +17,58 @@
   <!-- App styles -->
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
   {% block extra_css %}{% endblock %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/assistant.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/workspace.css') }}">
 </head>
 <body>
 
-<!-- ═══════════════════════════════ SIDEBAR ═══════════════════════════════ -->
-<nav class="sidebar" aria-label="Main Navigation">
-  <div class="sidebar-logo">
-    <div class="logo-icon">🚗</div>
-    <h1>CAR OS</h1>
-    <p>Vehicle Intelligence</p>
-  </div>
-
-  <div class="sidebar-nav">
+<!-- Workspace navigation -->
+<nav class="workspace-nav" aria-label="Main Navigation">
+  <div class="nav-inner">
+    <a class="brand" href="/" aria-label="CAR OS home"><i aria-hidden="true"></i>CAR OS</a>
     <div class="nav-section-label">Main</div>
-
-    <a class="nav-item" href="{{ url_for('analytics.dashboard') }}" data-path="/dashboard">
-      <span class="nav-icon">📊</span>
+    <button class="menu-toggle" aria-expanded="false" aria-controls="navigation">Menu ☰</button>
+    <div class="nav-links" id="navigation">
+      <a class="nav-item" href="{{ url_for('analytics.dashboard') }}" data-path="/dashboard">
       <span>Overview</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('vehicles.list_vehicles') }}" data-path="/vehicles">
-      <span class="nav-icon">🚘</span>
+      <a class="nav-item" href="{{ url_for('vehicles.list_vehicles') }}" data-path="/vehicles">
       <span>Vehicles</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('drivers.list_drivers') }}" data-path="/drivers">
-      <span class="nav-icon">🪪</span>
+      <a class="nav-item" href="{{ url_for('drivers.list_drivers') }}" data-path="/drivers">
       <span>Driver Details</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('maintenance.list_maintenance') }}" data-path="/maintenance">
-      <span class="nav-icon">🔧</span>
+      <a class="nav-item" href="{{ url_for('maintenance.list_maintenance') }}" data-path="/maintenance">
       <span>Maintenance</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('fuel.list_fuel') }}" data-path="/fuel">
-      <span class="nav-icon">⛽</span>
+      <a class="nav-item" href="{{ url_for('fuel.list_fuel') }}" data-path="/fuel">
       <span>Fuel &amp; Energy</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('trips.dashboard') }}" data-path="/trips">
-      <span class="nav-icon">🗺️</span>
+      <a class="nav-item" href="{{ url_for('trips.dashboard') }}" data-path="/trips">
       <span>Trips</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('analytics.list_expenses') }}" data-path="/expenses">
-      <span class="nav-icon">💸</span>
+      <a class="nav-item" href="{{ url_for('analytics.list_expenses') }}" data-path="/expenses">
       <span>Expenses</span>
     </a>
-
-    <div class="nav-section-label">Intelligence</div>
-
-    <a class="nav-item" href="{{ url_for('analytics.valuation') }}" data-path="/valuation">
-      <span class="nav-icon">💰</span>
+      <details class="more-links">
+        <summary>Insights</summary>
+        <div class="more-menu">
+          <div class="nav-section-label">Intelligence</div>
+          <a class="nav-item" href="{{ url_for('analytics.valuation') }}" data-path="/valuation">
       <span>Valuation</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('analytics.decisions') }}" data-path="/decisions">
-      <span class="nav-icon">🎯</span>
+          <a class="nav-item" href="{{ url_for('analytics.decisions') }}" data-path="/decisions">
       <span>Maintain–Repair–Sell</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('analytics.diagnostics') }}" data-path="/diagnostics">
-      <span class="nav-icon">🔍</span>
+          <a class="nav-item" href="{{ url_for('analytics.diagnostics') }}" data-path="/diagnostics">
       <span>Diagnostics</span>
     </a>
-
-    <a class="nav-item" href="{{ url_for('analytics.reports') }}" data-path="/reports">
-      <span class="nav-icon">📋</span>
+          <a class="nav-item" href="{{ url_for('analytics.reports') }}" data-path="/reports">
       <span>Reports</span>
     </a>
+        </div>
+      </details>
+    </div>
   </div>
 </nav>
 
@@ -146,5 +128,7 @@
 <script src="{{ url_for('static', filename='js/app.js') }}"></script>
 <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
 {% block extra_js %}{% endblock %}
+{% include "_assistant.html" %}
+<script src="{{ url_for('static', filename='js/assistant.js') }}" defer></script>
 </body>
 </html>

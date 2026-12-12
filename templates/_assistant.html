@@ -1,0 +1,27 @@
+<button id="ask-car" type="button" aria-haspopup="dialog" aria-controls="car-chat"
+        aria-label="Ask CAR OS" title="Ask CAR OS · Drag or use arrow keys to move">
+  <span aria-hidden="true">🚘</span>
+</button>
+<dialog id="car-chat" aria-labelledby="chat-title"
+        data-vehicle="{{ vehicle.id if vehicle is defined and vehicle else trip.vehicle_id if trip is defined and trip else request.args.get('vehicle_id')|int or '' }}">
+  <div class="chat-head">
+    <strong id="chat-title" title="Drag to move">CAR OS assistant</strong>
+    <button type="button" id="chat-clear">Clear</button>
+    <button type="button" id="chat-close" aria-label="Close chat">×</button>
+  </div>
+  <select id="chat-vehicle" aria-label="Vehicle context"><option value="">All vehicles</option></select>
+  <div id="chat-log" role="log" aria-live="polite"></div>
+  <div id="chat-prompts"></div>
+  <form id="chat-form">
+    <input id="chat-message" maxlength="500" placeholder="Ask about your vehicles…" aria-label="Message" required>
+    <button class="btn btn-primary">Send</button>
+  </form>
+</dialog>
+<dialog id="car-review" aria-labelledby="review-title">
+  <h3 id="review-title">Review entry</h3>
+  <div id="review-data"></div>
+  <form method="dialog">
+    <button class="btn btn-secondary" value="edit" autofocus>Keep editing</button>
+    <button class="btn btn-primary" value="save">Confirm and save</button>
+  </form>
+</dialog>

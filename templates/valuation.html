@@ -26,12 +26,12 @@
     <div class="text-xs text-muted" style="margin-top:4px;">Original acquisition benchmark before taxes/fees</div>
   </div>
 
-  <div class="card metric-card" style="margin-bottom:0;border-top:3px solid #00cfff;">
+  <div class="card metric-card" style="margin-bottom:0;border-top:3px solid var(--cyan);">
     <div class="metric-label" style="display:flex;justify-content:space-between;">
       <span>2. Total Current Market</span>
       <span class="badge badge-info" style="font-size:9px;">Asking Prices</span>
     </div>
-    <div class="metric-value" style="font-size:26px;color:#00cfff;">{{ total_market_value | inr }}</div>
+    <div class="metric-value" style="font-size:26px;color:var(--cyan);">{{ total_market_value | inr }}</div>
     <div class="text-xs text-muted" style="margin-top:4px;">Median asking value across comparable listings</div>
   </div>
 
@@ -97,7 +97,7 @@
           </td>
           <td>
             {% if val.current_market_price %}
-              <strong style="color:#00cfff;">{{ val.current_market_price | inr }}</strong>
+              <strong style="color:var(--cyan);">{{ val.current_market_price | inr }}</strong>
               {% if val.market_asking_range and val.market_asking_range[0] %}
               <div class="text-xs text-muted">{{ val.market_asking_range[0] | inr }} – {{ val.market_asking_range[1] | inr }} ({{ val.comparable_listings_count }} comp)</div>
               {% endif %}
@@ -178,7 +178,7 @@
 
     <div style="background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:6px;padding:10px 14px;">
       <div class="text-xs text-muted">2. Current Market Price</div>
-      <div style="font-size:17px;font-weight:700;color:#00cfff;margin-top:2px;">
+      <div style="font-size:17px;font-weight:700;color:var(--cyan);margin-top:2px;">
         {% if val.current_market_price %}
           {{ val.current_market_price | inr }}
         {% else %}

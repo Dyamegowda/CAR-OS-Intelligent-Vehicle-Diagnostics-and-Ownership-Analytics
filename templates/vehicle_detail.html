@@ -14,6 +14,11 @@
 {% endblock %}
 
 {% block content %}
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px">
+  {% for prompt in ['Explain score','Service due soon','Resale value','Explain recommendation'] %}
+  <button class="btn btn-secondary btn-sm" data-ask="{{ prompt }}">{{ prompt }}</button>
+  {% endfor %}
+</div>
 
 <!-- ── Summary row ──────────────────────────────────────────── -->
 <div class="grid-3" style="margin-bottom:20px;">
@@ -551,7 +556,7 @@
 </div>
 
 <!-- ── Decision shortcut ────────────────────────────────────── -->
-<div class="card" style="background:linear-gradient(135deg,#0f1929,#111827);">
+<div class="card" style="background:linear-gradient(135deg,#fff,#fff1e8);">
   <div class="flex-between" style="flex-wrap:wrap;gap:12px;">
     <div>
       <div class="card-title">🎯 Maintain–Repair–Sell Analysis</div>

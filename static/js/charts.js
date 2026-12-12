@@ -1,17 +1,17 @@
 /* charts.js – CAR OS Chart.js helpers */
 
 // ── Global Chart.js defaults ───────────────────────────────────
-Chart.defaults.color = '#8ba0b8';
-Chart.defaults.borderColor = '#1e2d45';
+Chart.defaults.color = '#656562';
+Chart.defaults.borderColor = '#deddda';
 Chart.defaults.font.family = "'Inter', sans-serif";
 Chart.defaults.font.size = 12;
 
-const TEAL    = '#00e5cc';
-const CYAN    = '#00cfff';
-const HEALTHY = '#10d98a';
-const WARN    = '#f59e0b';
-const CRIT    = '#ef4444';
-const INFO    = '#3b82f6';
+const TEAL    = '#da715c';
+const CYAN    = '#7089b6';
+const HEALTHY = '#519c67';
+const WARN    = '#e5aa46';
+const CRIT    = '#da614c';
+const INFO    = '#597cbd';
 
 const PALETTE = [TEAL, CYAN, '#818cf8', '#f472b6', WARN, '#a78bfa', '#34d399', '#fb923c'];
 
@@ -45,7 +45,7 @@ function renderHealthChart(canvasId, healthy, attention, critical) {
       cutout: '68%',
       plugins: {
         legend: {
-          position: 'bottom',
+          display: false,
           labels: { padding: 16, usePointStyle: true, pointStyleWidth: 10 },
         },
         tooltip: {
@@ -75,17 +75,19 @@ function renderExpenseChart(canvasId, monthlyData) {
   const totals  = monthlyData.map(d => d.total);
 
   new Chart(ctx, {
-    type: 'bar',
+    type: 'line',
     data: {
       labels,
       datasets: [{
         label: 'Expenses (₹)',
         data: totals,
-        backgroundColor: TEAL + '55',
+        backgroundColor: TEAL + '16',
         borderColor: TEAL,
-        borderWidth: 2,
-        borderRadius: 6,
-        borderSkipped: false,
+        borderWidth: 2.5,
+        tension: 0.35,
+        pointBackgroundColor: '#fff',
+        pointRadius: 4,
+        fill: true,
       }],
     },
     options: {
@@ -102,7 +104,7 @@ function renderExpenseChart(canvasId, monthlyData) {
       scales: {
         y: {
           beginAtZero: true,
-          grid: { color: '#1e2d4588' },
+          grid: { color: '#deddda88' },
           ticks: { callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) },
         },
         x: { grid: { display: false } },
@@ -207,7 +209,7 @@ function renderFuelTrendChart(canvasId, trendData) {
       scales: {
         y: {
           type: 'linear', position: 'left',
-          grid: { color: '#1e2d4566' },
+          grid: { color: '#deddda66' },
           ticks: { callback: v => '₹' + (v >= 1000 ? (v/1000).toFixed(0)+'K' : v) },
         },
         y1: {
@@ -254,7 +256,7 @@ function renderValuationChart(canvasId, vehicles, values) {
       scales: {
         x: {
           beginAtZero: true,
-          grid: { color: '#1e2d4566' },
+          grid: { color: '#deddda66' },
           ticks: { callback: v => '₹' + (v >= 1e5 ? (v/1e5).toFixed(1)+'L' : (v/1000).toFixed(0)+'K') },
         },
         y: { grid: { display: false } },
@@ -276,24 +278,24 @@ function renderTriValuationChart(canvasId, vehicles, showroomPrices, marketPrice
         {
           label: 'Original Showroom (₹)',
           data: showroomPrices,
-          backgroundColor: '#3b82f6aa',
-          borderColor: '#3b82f6',
+          backgroundColor: '#597cbdaa',
+          borderColor: '#597cbd',
           borderWidth: 1.5,
           borderRadius: 4,
         },
         {
           label: 'Current Market Price (₹)',
           data: marketPrices,
-          backgroundColor: '#00cfffaa',
-          borderColor: '#00cfff',
+          backgroundColor: '#7089b6aa',
+          borderColor: '#7089b6',
           borderWidth: 1.5,
           borderRadius: 4,
         },
         {
           label: 'Estimated Resale Value (₹)',
           data: resaleValues,
-          backgroundColor: '#00e5ccdd',
-          borderColor: '#00e5cc',
+          backgroundColor: '#da715cdd',
+          borderColor: '#da715c',
           borderWidth: 1.5,
           borderRadius: 4,
         },
@@ -313,7 +315,7 @@ function renderTriValuationChart(canvasId, vehicles, showroomPrices, marketPrice
       scales: {
         y: {
           beginAtZero: true,
-          grid: { color: '#1e2d4566' },
+          grid: { color: '#deddda66' },
           ticks: { callback: v => '₹' + (v >= 1e5 ? (v/1e5).toFixed(1)+'L' : (v/1000).toFixed(0)+'K') },
         },
         x: { grid: { display: false } },
@@ -373,7 +375,7 @@ function renderTripMonthlyChart(canvasId, monthlyStats) {
         y: {
           beginAtZero: true,
           position: 'left',
-          grid: { color: '#1e2d4566' },
+          grid: { color: '#deddda66' },
           ticks: { callback: v => v + ' km' },
         },
         y1: {
@@ -426,7 +428,7 @@ function renderTripVehicleChart(canvasId, vehicleSummary) {
       scales: {
         x: {
           beginAtZero: true,
-          grid: { color: '#1e2d4566' },
+          grid: { color: '#deddda66' },
           ticks: { callback: v => v + ' km' },
         },
         y: { grid: { display: false } },
@@ -533,7 +535,7 @@ function renderTripMonthlyExpenseChart(canvasId, monthlyStats) {
         y: {
           stacked: true,
           beginAtZero: true,
-          grid: { color: '#1e2d4566' },
+          grid: { color: '#deddda66' },
           ticks: { callback: v => '₹' + (v >= 1000 ? (v / 1000).toFixed(0) + 'K' : v) },
         },
       },

@@ -141,7 +141,7 @@
       </tr></thead>
       <tbody>
         {% for r in records %}
-        <tr>
+        <tr id="record-{{ r.id }}">
           <td>{{ r.date }}</td>
           <td>
             <a href="{{ url_for('vehicles.vehicle_detail', vehicle_id=r.vehicle_id) }}" style="color:var(--teal);text-decoration:none;">

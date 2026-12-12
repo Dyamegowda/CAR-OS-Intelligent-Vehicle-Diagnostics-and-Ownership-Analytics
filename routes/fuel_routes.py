@@ -147,7 +147,7 @@ def add_fuel():
         try:
             db.session.commit()
             flash("Fuel/energy record added successfully.", "success")
-            return redirect(url_for("fuel.list_fuel", vehicle_id=vehicle_id))
+            return redirect(url_for("fuel.list_fuel", vehicle_id=vehicle_id, _anchor=f"record-{record.id}" if request.form.get("_submission") else None))
         except Exception as e:
             db.session.rollback()
             flash(f"Database error: {str(e)}", "error")

@@ -5,12 +5,32 @@
 {% block header_actions %}<a href="{{ url_for('analytics.dashboard') }}" class="btn btn-secondary btn-sm">← Dashboard</a>{% endblock %}
 
 {% block content %}
+<form class="card report-filters" method="get">
+  <label>Vehicle<select name="vehicle_id">
+    <option value="">Fleet</option>
+    {% for v in vehicles %}<option value="{{ v.id }}" {% if request.args.get('vehicle_id')|int==v.id %}selected{% endif %}>{{ v.registration_number }} · {{ v.model }}</option>{% endfor %}
+  </select></label>
+  <label>From<input type="date" name="start" value="{{ request.args.get('start','') }}"></label>
+  <label>Through<input type="date" name="end" value="{{ request.args.get('end','') }}"></label>
+  <button class="btn btn-primary">Apply</button><a href="/reports" class="btn btn-secondary">Reset</a>
+</form>
+{% if vehicle_reports %}
+<div class="card" style="padding:16px;margin-bottom:18px">
+  <h3>Ownership cost by vehicle</h3>
+  {% set peak=vehicle_reports|max(attribute='total_tco') %}
+  {% for row in vehicle_reports %}
+  <a class="cost-bar" href="{{ url_for('vehicles.vehicle_detail', vehicle_id=row.vehicle_id) }}">
+    {{ row.registration_number }} <meter min="0" max="{{ peak.total_tco or 1 }}" value="{{ row.total_tco }}"></meter> {{ row.total_tco|inr }}
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
 
 {% if vehicle_reports %}
 <div class="card">
   <div class="card-header">
     <div class="card-title">📋 Fleet Cost Report</div>
-    <span class="text-sm text-muted">All-time summary per vehicle</span>
+    <span class="text-sm text-muted">Distance from fuel and energy logs</span>
   </div>
   <div class="table-wrap">
     <table>
@@ -24,7 +44,7 @@
         <th>Other Expenses*</th>
         <th>Total Cost of Ownership (TCO)</th>
         <th>Distance</th>
-        <th>Cost/km</th>
+        <th>Service + fuel/km</th><th>TCO/km</th>
       </tr></thead>
       <tbody>
         {% for r in vehicle_reports %}
@@ -60,6 +80,7 @@
             <span class="text-mono">₹{{ r.cost_per_km }}/km</span>
             {% else %}<span class="text-muted">N/A</span>{% endif %}
           </td>
+          <td>{{ '₹%.2f'|format(r.tco_per_km) if r.tco_per_km is not none else 'N/A' }}</td>
         </tr>
         {% endfor %}
       </tbody>

@@ -7,6 +7,8 @@ from datetime import date, timedelta
 from collections import defaultdict
 from flask import Blueprint, request, jsonify, render_template, redirect, url_for, flash, send_file
 from models import db, Vehicle, MaintenanceRecord, FuelRecord, ExpenseRecord, DiagnosticRecord, OBDRecord
+from flask import abort
+from services.report_service import vehicle_totals
 from services.decision_service import generate_decision
 from services.valuation_service import VALUATION_DISCLAIMER, format_inr
 from services.maintenance_service import get_upcoming_maintenance
@@ -94,6 +96,7 @@ def dashboard():
         total_expenses=total_expenses,
         non_maint_expenses=non_maint_expenses,
         fleet_tco=fleet_tco,
+        reminder_count=len(all_upcoming),
         all_upcoming=all_upcoming[:5],
         recent_vehicles=recent_vehicles,
         monthly_expenses=monthly_expenses,
@@ -274,7 +277,7 @@ def add_expense():
                 }), 201
 
             flash("Expense recorded successfully.", "success")
-            return redirect(url_for("analytics.list_expenses", vehicle_id=vehicle_id))
+            return redirect(url_for("analytics.list_expenses", vehicle_id=vehicle_id, _anchor=f"expense-row-{expense.id}" if request.form.get("_submission") else None))
         except Exception as e:
             db.session.rollback()
             if is_ajax:
@@ -528,7 +531,7 @@ def add_diagnostic():
         try:
             db.session.commit()
             flash("Diagnostic record added.", "success")
-            return redirect(url_for("analytics.diagnostics", vehicle_id=vehicle_id))
+            return redirect(url_for("analytics.diagnostics", vehicle_id=vehicle_id, _anchor=f"record-{record.id}" if request.form.get("_submission") else None))
         except Exception as e:
             db.session.rollback()
             flash(f"Error: {str(e)}", "error")
@@ -674,45 +677,23 @@ def download_import_errors(token):
 
 @analytics_bp.route("/reports")
 def reports():
-    vehicles = Vehicle.query.all()
-    # Aggregate stats per vehicle
-    vehicle_reports = []
-    for v in vehicles:
-        maint = list(v.maintenance_records.all())
-        fuel = list(v.fuel_records.all())
-        expenses = list(v.expense_records.all())
-        total_maint_cost = sum(r.cost for r in maint)
-        total_fuel_cost = sum(r.cost for r in fuel)
-        # Deduplication audit:
-        # non_maint_expenses contains only standalone operational expenses (Insurance, Tolls, Tax, Accessories),
-        # strictly excluding expense records that were auto-created from maintenance records.
-        non_maint_expenses = sum(
-            e.amount for e in expenses
-            if e.linked_maintenance_id is None and e.category not in ["Fuel", "Fuel & Energy", "Charging"]
-        )
-        linked_maint_expenses = sum(e.amount for e in expenses if e.linked_maintenance_id is not None)
-        gross_expenses = sum(e.amount for e in expenses)
-        total_tco = total_maint_cost + total_fuel_cost + non_maint_expenses
-        total_dist = sum(r.distance_km for r in fuel)
-        vehicle_reports.append({
-            "vehicle": v,
-            "maint_count": len(maint),
-            "total_maint_cost": total_maint_cost,
-            "fuel_records": len(fuel),
-            "total_fuel_cost": total_fuel_cost,
-            "total_expense": non_maint_expenses,           # Deduplicated standalone expenses
-            "gross_expenses": gross_expenses,              # Total raw expense records
-            "linked_maint_expenses": linked_maint_expenses,
-            "total_tco": total_tco,                        # True Total Cost of Ownership
-            "total_distance_km": round(total_dist, 1),
-            "cost_per_km": round((total_maint_cost + total_fuel_cost) / total_dist, 2)
-            if total_dist > 0 else None,
-            "tco_per_km": round(total_tco / total_dist, 2) if total_dist > 0 else None,
-        })
-    return render_template("reports.html", vehicle_reports=vehicle_reports, format_inr=format_inr)
+    rows = [dict(row, vehicle=v, fuel_records=row["fuel_records_count"], total_expense=row["total_expenses"])
+            for v, row in filtered_reports()]
+    return render_template("reports.html", vehicle_reports=rows, format_inr=format_inr,
+                           vehicles=Vehicle.query.order_by(Vehicle.registration_number).all())
 
 
-# ── Dashboard API ────────────────────────────────────────────────────────────
+def filtered_reports():
+    try:
+        vehicle = int(request.args.get("vehicle_id") or 0)
+        start = date.fromisoformat(request.args["start"]) if request.args.get("start") else None
+        end = date.fromisoformat(request.args["end"]) if request.args.get("end") else None
+    except ValueError:
+        abort(400, "Invalid vehicle or date")
+    if start and end and start > end:
+        abort(400, "Start date must be before or equal to end date")
+    return vehicle_totals(vehicle, start, end)
+
 
 @analytics_bp.route("/api/dashboard")
 def api_dashboard():
@@ -763,37 +744,4 @@ def api_ml_status():
 
 @analytics_bp.route("/api/reports")
 def api_reports():
-    vehicles = Vehicle.query.all()
-    reports_data = []
-    for v in vehicles:
-        maint = list(v.maintenance_records.all())
-        fuel = list(v.fuel_records.all())
-        expenses = list(v.expense_records.all())
-        total_maint_cost = sum(r.cost for r in maint)
-        total_fuel_cost = sum(r.cost for r in fuel)
-        non_maint_expenses = sum(
-            e.amount for e in expenses
-            if e.linked_maintenance_id is None and e.category not in ["Fuel", "Fuel & Energy", "Charging"]
-        )
-        linked_maint_expenses = sum(e.amount for e in expenses if e.linked_maintenance_id is not None)
-        gross_expenses = sum(e.amount for e in expenses)
-        total_tco = total_maint_cost + total_fuel_cost + non_maint_expenses
-        total_dist = sum(r.distance_km for r in fuel)
-        reports_data.append({
-            "vehicle_id": v.id,
-            "registration_number": v.registration_number,
-            "make": v.make,
-            "model": v.model,
-            "maint_count": len(maint),
-            "total_maint_cost": total_maint_cost,
-            "fuel_records_count": len(fuel),
-            "total_fuel_cost": total_fuel_cost,
-            "total_expenses": non_maint_expenses,        # Deduplicated standalone operational expenses
-            "gross_expenses": gross_expenses,           # Raw expense table sum
-            "linked_maint_expenses": linked_maint_expenses,
-            "total_tco": total_tco,                     # True Total Cost of Ownership
-            "total_distance_km": round(total_dist, 1),
-            "cost_per_km": round((total_maint_cost + total_fuel_cost) / total_dist, 2) if total_dist > 0 else None,
-            "tco_per_km": round(total_tco / total_dist, 2) if total_dist > 0 else None,
-        })
-    return jsonify(reports_data)
+    return jsonify([row for _, row in filtered_reports()])
